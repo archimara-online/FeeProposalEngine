@@ -126,7 +126,7 @@ export default function ProposalGenerator() {
               <Calculator size={20} />
             </div>
             <div>
-              <h1 className="font-serif text-xl font-bold leading-tight">Fee Architect</h1>
+              <h1 className="font-sans text-xl font-bold leading-tight">Fee Architect</h1>
               <p className="text-xs text-muted-foreground">SACAP 2024/2025 Estimator</p>
             </div>
           </div>
@@ -279,7 +279,7 @@ export default function ProposalGenerator() {
               </div>
               <div className="flex justify-between items-end p-6 pt-4">
                  <div>
-                   <h2 className="font-serif text-2xl font-bold text-slate-900">Fee Proposal</h2>
+                   <h2 className="font-sans text-2xl font-bold text-slate-900">Fee Proposal</h2>
                    <p className="text-primary text-xs uppercase tracking-wider font-bold">Professional Architectural Services</p>
                  </div>
                  <div className="text-right text-xs text-slate-500">
@@ -292,12 +292,12 @@ export default function ProposalGenerator() {
             <div className="bg-slate-50 p-6 grid grid-cols-2 gap-8 border-b border-slate-200">
               <div>
                 <h3 className="text-xs font-bold text-primary uppercase tracking-widest mb-1">Client</h3>
-                <p className="font-serif text-lg text-slate-900">{clientName || "Client Name"}</p>
+                <p className="font-sans text-lg text-slate-900">{clientName || "Client Name"}</p>
                 <p className="text-sm text-slate-600 mt-1">{projectAddress}</p>
               </div>
               <div className="text-right">
                 <h3 className="text-xs font-bold text-primary uppercase tracking-widest mb-1">Project</h3>
-                <p className="font-serif text-lg text-slate-900">{projectName || "New Project"}</p>
+                <p className="font-sans text-lg text-slate-900">{projectName || "New Project"}</p>
                 <p className="text-sm text-slate-600 mt-1 font-mono">{formatCurrency(parseFloat(projectValue))}</p>
               </div>
             </div>
