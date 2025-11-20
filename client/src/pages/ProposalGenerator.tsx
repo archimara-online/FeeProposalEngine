@@ -111,7 +111,7 @@ export default function ProposalGenerator() {
     return new Intl.NumberFormat('en-ZA', {
       style: 'percent',
       minimumFractionDigits: 2,
-      maximumFractionDigits: 3
+      maximumFractionDigits: 5
     }).format(val);
   };
 
