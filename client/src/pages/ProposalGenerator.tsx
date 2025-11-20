@@ -32,7 +32,7 @@ import {
   type BuildingType
 } from "@/lib/tariff-data";
 import { Calculator, Building2, Briefcase, Download, RotateCcw, DollarSign, Percent } from "lucide-react";
-import logoImage from "@assets/Archimara A4 Splash_1763668839982.png";
+import logoImage from "@assets/Archimara A4 Splash_1763669362793.png";
 
 export default function ProposalGenerator() {
   // --- State ---
