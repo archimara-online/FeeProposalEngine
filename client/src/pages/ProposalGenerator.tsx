@@ -32,7 +32,7 @@ import {
   type BuildingType
 } from "@/lib/tariff-data";
 import { Calculator, Building2, Briefcase, Download, RotateCcw, DollarSign, Percent } from "lucide-react";
-import logoImage from "@assets/archImara stationary logo_1763667535286.png";
+import logoImage from "@assets/Archimara A4 Splash_1763668839982.png";
 
 export default function ProposalGenerator() {
   // --- State ---
@@ -273,11 +273,11 @@ export default function ProposalGenerator() {
         <div className="lg:col-span-2">
           <div className="bg-white text-slate-900 shadow-2xl rounded-xl overflow-hidden min-h-[800px] flex flex-col relative print-preview">
             {/* Header - Updated for Banner Logo */}
-            <div className="bg-white border-b-4 border-primary p-6">
-              <div className="w-full flex justify-center mb-4">
-                 <img src={logoImage} alt="Arch Imara Logo" className="max-h-32 object-contain w-full max-w-xl" />
+            <div className="bg-white border-b-4 border-primary">
+              <div className="w-full">
+                 <img src={logoImage} alt="Arch Imara Header" className="w-full h-auto object-cover" />
               </div>
-              <div className="flex justify-between items-end mt-4 border-t border-slate-100 pt-4">
+              <div className="flex justify-between items-end p-6 pt-4">
                  <div>
                    <h2 className="font-serif text-2xl font-bold text-slate-900">Fee Proposal</h2>
                    <p className="text-primary text-xs uppercase tracking-wider font-bold">Professional Architectural Services</p>
