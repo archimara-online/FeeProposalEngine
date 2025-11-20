@@ -55,9 +55,17 @@ export default function ProposalGenerator() {
   // --- Calculations ---
   const calculations = useMemo(() => {
     const value = parseFloat(projectValue) || 0;
-    const baseFee = calculateBaseFee(value);
+    
+    // Get the raw breakdown
+    const feeData = calculateBaseFee(value);
+    
     const complexityFactor = COMPLEXITY_MULTIPLIERS[complexity];
-    const adjustedFee = baseFee * complexityFactor;
+    
+    // Apply complexity to the TOTAL base fee (standard practice)
+    // Or should it apply to primary and secondary? Usually it applies to the calculated fee.
+    // Fee = (Primary + Secondary) * Complexity
+    const adjustedFee = feeData.totalBaseFee * complexityFactor;
+    
     const discountAmount = adjustedFee * (discount[0] / 100);
     const finalFee = adjustedFee - discountAmount;
 
@@ -74,12 +82,13 @@ export default function ProposalGenerator() {
     const totalFee = stageBreakdown.reduce((acc, curr) => acc + curr.value, 0);
 
     return {
-      baseFee,
+      ...feeData,
       adjustedFee,
       discountAmount,
       finalFee,
       stageBreakdown,
-      totalFee
+      totalFee,
+      complexityFactor
     };
   }, [projectValue, complexity, discount, selectedStages]);
 
@@ -90,8 +99,22 @@ export default function ProposalGenerator() {
     );
   };
 
+  // Precise formatting: No rounding, 2 decimals always
   const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(val);
+    return new Intl.NumberFormat('en-ZA', { 
+      style: 'currency', 
+      currency: 'ZAR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2 
+    }).format(val);
+  };
+
+  const formatPercent = (val: number) => {
+    return new Intl.NumberFormat('en-ZA', {
+      style: 'percent',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 3
+    }).format(val);
   };
 
   return (
@@ -277,16 +300,53 @@ export default function ProposalGenerator() {
             <div className="p-8 flex-grow">
               <div className="mb-8">
                 <h3 className="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2">Fee Calculation</h3>
-                <div className="grid grid-cols-2 gap-4 text-sm mb-6">
-                  <div className="space-y-1">
-                    <p className="text-slate-500">Project Cost of Works</p>
-                    <p className="text-slate-500">Building Classification</p>
-                    <p className="text-slate-500">Complexity Factor</p>
+                
+                <div className="grid grid-cols-1 gap-6">
+                  {/* Base Calculation Block */}
+                  <div className="bg-slate-50 p-4 rounded-md border border-slate-100">
+                     <div className="grid grid-cols-2 gap-2 text-sm mb-2">
+                        <div className="text-slate-500">Project Value</div>
+                        <div className="text-right font-mono">{formatCurrency(parseFloat(projectValue))}</div>
+                     </div>
+                     <div className="grid grid-cols-2 gap-2 text-sm mb-2">
+                        <div className="text-slate-500">Bracket Base</div>
+                        <div className="text-right font-mono">{formatCurrency(calculations.bracketMin)}</div>
+                     </div>
+                     <Separator className="my-2"/>
+                     
+                     {/* Primary Fee */}
+                     <div className="grid grid-cols-2 gap-2 text-sm mb-1">
+                        <div className="text-slate-700 font-medium">Primary Fee (Base)</div>
+                        <div className="text-right font-mono font-medium text-slate-700">{formatCurrency(calculations.primaryFee)}</div>
+                     </div>
+                     
+                     {/* Secondary Fee */}
+                     <div className="grid grid-cols-2 gap-2 text-sm mb-1">
+                        <div className="text-slate-500">Secondary Fee Rate</div>
+                        <div className="text-right font-mono text-slate-500">{formatPercent(calculations.bracketRate)}</div>
+                     </div>
+                     <div className="grid grid-cols-2 gap-2 text-sm mb-2">
+                        <div className="text-slate-700 font-medium">Secondary Fee (Calculated)</div>
+                        <div className="text-right font-mono font-medium text-slate-700">{formatCurrency(calculations.secondaryFee)}</div>
+                     </div>
+
+                     <Separator className="my-2"/>
+                     <div className="grid grid-cols-2 gap-2 text-sm font-bold">
+                        <div className="text-slate-900">Total Base Fee</div>
+                        <div className="text-right font-mono">{formatCurrency(calculations.totalBaseFee)}</div>
+                     </div>
                   </div>
-                  <div className="space-y-1 text-right font-medium">
-                    <p>{formatCurrency(parseFloat(projectValue))}</p>
-                    <p>{buildingType}</p>
-                    <p>{complexity} (x{COMPLEXITY_MULTIPLIERS[complexity]})</p>
+
+                  {/* Adjustments Block */}
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div className="space-y-1">
+                       <p className="text-slate-500">Complexity ({complexity})</p>
+                       <p className="text-slate-500">Discount ({discount[0]}%)</p>
+                    </div>
+                    <div className="space-y-1 text-right">
+                       <p className="font-mono">x {calculations.complexityFactor.toFixed(2)}</p>
+                       <p className="font-mono text-red-600">({formatCurrency(calculations.discountAmount)})</p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -329,8 +389,8 @@ export default function ProposalGenerator() {
               <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
                 <p className="font-bold mb-1">Note on Tariffs</p>
                 <p>This fee proposal is calculated in accordance with the SACAP 2024/2025 Board Notice. 
-                   A complexity factor of <strong>{COMPLEXITY_MULTIPLIERS[complexity]}</strong> has been applied based on the <strong>{complexity}</strong> complexity determination for <strong>{buildingType}</strong> buildings.
-                   {discount[0] > 0 && <span> A voluntary discount of <strong>{discount[0]}%</strong> has been applied.</span>}
+                   Base Fee = Primary Fee + Secondary Fee.
+                   A complexity factor of <strong>{calculations.complexityFactor}</strong> has been applied based on the <strong>{complexity}</strong> complexity determination for <strong>{buildingType}</strong> buildings.
                 </p>
               </div>
             </div>
