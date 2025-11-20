@@ -1,0 +1,382 @@
+import { useState, useEffect, useMemo } from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow,
+  TableFooter
+} from "@/components/ui/table";
+import { 
+  WORK_STAGES, 
+  COMPLEXITY_MULTIPLIERS, 
+  BUILDING_TYPES, 
+  calculateBaseFee,
+  type Complexity,
+  type BuildingType
+} from "@/lib/tariff-data";
+import { Calculator, Building2, Briefcase, Download, RotateCcw, DollarSign, Percent } from "lucide-react";
+import logoImage from "@assets/generated_images/minimalist_architectural_logo.png";
+
+export default function ProposalGenerator() {
+  // --- State ---
+  const [clientName, setClientName] = useState("");
+  const [projectName, setProjectName] = useState("");
+  const [projectAddress, setProjectAddress] = useState("");
+  const [projectValue, setProjectValue] = useState<string>("2500000");
+  
+  const [buildingType, setBuildingType] = useState<BuildingType>("Residential");
+  const [complexity, setComplexity] = useState<Complexity>("Medium");
+  const [discount, setDiscount] = useState([0]);
+  
+  const [selectedStages, setSelectedStages] = useState<string[]>(WORK_STAGES.map(s => s.id));
+
+  // Update complexity when building type changes
+  useEffect(() => {
+    setComplexity(BUILDING_TYPES[buildingType]);
+  }, [buildingType]);
+
+  // --- Calculations ---
+  const calculations = useMemo(() => {
+    const value = parseFloat(projectValue) || 0;
+    const baseFee = calculateBaseFee(value);
+    const complexityFactor = COMPLEXITY_MULTIPLIERS[complexity];
+    const adjustedFee = baseFee * complexityFactor;
+    const discountAmount = adjustedFee * (discount[0] / 100);
+    const finalFee = adjustedFee - discountAmount;
+
+    const stageBreakdown = WORK_STAGES.map(stage => {
+      const isSelected = selectedStages.includes(stage.id);
+      const stageValue = isSelected ? finalFee * (stage.percentage / 100) : 0;
+      return {
+        ...stage,
+        value: stageValue,
+        isSelected
+      };
+    });
+
+    const totalFee = stageBreakdown.reduce((acc, curr) => acc + curr.value, 0);
+
+    return {
+      baseFee,
+      adjustedFee,
+      discountAmount,
+      finalFee,
+      stageBreakdown,
+      totalFee
+    };
+  }, [projectValue, complexity, discount, selectedStages]);
+
+  // --- Handlers ---
+  const toggleStage = (id: string) => {
+    setSelectedStages(prev => 
+      prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]
+    );
+  };
+
+  const formatCurrency = (val: number) => {
+    return new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(val);
+  };
+
+  return (
+    <div className="min-h-screen bg-background p-6 md:p-12 font-sans text-foreground">
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* LEFT COLUMN: CONTROLS */}
+        <div className="lg:col-span-1 space-y-6">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="h-10 w-10 bg-primary text-primary-foreground rounded-lg flex items-center justify-center">
+              <Calculator size={20} />
+            </div>
+            <div>
+              <h1 className="font-serif text-xl font-bold leading-tight">Fee Architect</h1>
+              <p className="text-xs text-muted-foreground">SACAP 2024/2025 Estimator</p>
+            </div>
+          </div>
+
+          <Card className="border-none shadow-lg bg-card/50 backdrop-blur-sm ring-1 ring-border/50">
+            <CardHeader>
+              <CardTitle className="text-lg font-medium flex items-center gap-2">
+                <Briefcase size={18} className="text-primary" /> Project Details
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="client">Client Name</Label>
+                <Input 
+                  id="client" 
+                  placeholder="e.g. Dr. S. Khumalo" 
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  className="bg-background"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="project">Project Name</Label>
+                <Input 
+                  id="project" 
+                  placeholder="e.g. Sandton Extension" 
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  className="bg-background"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="value">Estimated Project Value (ZAR)</Label>
+                <div className="relative">
+                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    id="value" 
+                    type="number" 
+                    value={projectValue}
+                    onChange={(e) => setProjectValue(e.target.value)}
+                    className="pl-9 bg-background font-mono"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-none shadow-lg bg-card/50 backdrop-blur-sm ring-1 ring-border/50">
+            <CardHeader>
+              <CardTitle className="text-lg font-medium flex items-center gap-2">
+                <Building2 size={18} className="text-primary" /> Parameters
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label>Building Type</Label>
+                <Select value={buildingType} onValueChange={(v) => setBuildingType(v as BuildingType)}>
+                  <SelectTrigger className="bg-background">
+                    <SelectValue placeholder="Select type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.keys(BUILDING_TYPES).map(t => (
+                      <SelectItem key={t} value={t}>{t}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label>Complexity Scale</Label>
+                  <span className={`text-xs px-2 py-1 rounded-full font-medium
+                    ${complexity === 'Low' ? 'bg-green-100 text-green-700' : 
+                      complexity === 'Medium' ? 'bg-blue-100 text-blue-700' : 
+                      'bg-orange-100 text-orange-700'}`}
+                  >
+                    {complexity}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['Low', 'Medium', 'High'] as Complexity[]).map((c) => (
+                    <Button
+                      key={c}
+                      variant={complexity === c ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setComplexity(c)}
+                      className="w-full text-xs"
+                    >
+                      {c}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-2">
+                <div className="flex items-center justify-between">
+                  <Label>Discount Adjustment</Label>
+                  <span className="font-mono text-sm text-muted-foreground">-{discount[0]}%</span>
+                </div>
+                <Slider 
+                  value={discount} 
+                  onValueChange={setDiscount} 
+                  max={25} 
+                  step={0.5}
+                  className="py-2"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-none shadow-lg bg-card/50 backdrop-blur-sm ring-1 ring-border/50">
+            <CardHeader>
+              <CardTitle className="text-lg font-medium flex items-center gap-2">
+                <Percent size={18} className="text-primary" /> Work Stages
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-0 divide-y divide-border">
+              {WORK_STAGES.map((stage) => (
+                <div key={stage.id} className="flex items-center justify-between py-3 hover:bg-muted/50 px-2 -mx-2 rounded transition-colors">
+                  <div className="flex items-center gap-3">
+                    <Checkbox 
+                      id={`stage-${stage.id}`} 
+                      checked={selectedStages.includes(stage.id)}
+                      onCheckedChange={() => toggleStage(stage.id)}
+                    />
+                    <div className="space-y-0.5">
+                      <Label htmlFor={`stage-${stage.id}`} className="text-sm font-medium cursor-pointer">
+                        {stage.name}
+                      </Label>
+                      <p className="text-[10px] text-muted-foreground">{stage.description}</p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-mono font-medium text-muted-foreground">{stage.percentage}%</span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* RIGHT COLUMN: PROPOSAL PREVIEW */}
+        <div className="lg:col-span-2">
+          <div className="bg-white text-slate-900 shadow-2xl rounded-xl overflow-hidden min-h-[800px] flex flex-col relative print-preview">
+            {/* Header */}
+            <div className="bg-slate-900 text-white p-8 flex justify-between items-start">
+              <div>
+                <h2 className="font-serif text-3xl font-bold mb-2">Fee Proposal</h2>
+                <p className="text-slate-400 text-sm uppercase tracking-wider">Professional Architectural Services</p>
+              </div>
+              <div className="bg-white p-2 rounded-sm h-16 w-16 flex items-center justify-center overflow-hidden">
+                <img src={logoImage} alt="Logo" className="w-full h-full object-contain" />
+              </div>
+            </div>
+
+            {/* Info Bar */}
+            <div className="bg-slate-100 p-6 grid grid-cols-2 gap-8 border-b border-slate-200">
+              <div>
+                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Client</h3>
+                <p className="font-serif text-lg">{clientName || "Client Name"}</p>
+                <p className="text-sm text-slate-600 mt-1">{projectAddress}</p>
+              </div>
+              <div className="text-right">
+                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Project</h3>
+                <p className="font-serif text-lg">{projectName || "New Project"}</p>
+                <p className="text-sm text-slate-600 mt-1 font-mono">{formatCurrency(parseFloat(projectValue))}</p>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="p-8 flex-grow">
+              <div className="mb-8">
+                <h3 className="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2">Fee Calculation</h3>
+                <div className="grid grid-cols-2 gap-4 text-sm mb-6">
+                  <div className="space-y-1">
+                    <p className="text-slate-500">Project Cost of Works</p>
+                    <p className="text-slate-500">Building Classification</p>
+                    <p className="text-slate-500">Complexity Factor</p>
+                  </div>
+                  <div className="space-y-1 text-right font-medium">
+                    <p>{formatCurrency(parseFloat(projectValue))}</p>
+                    <p>{buildingType}</p>
+                    <p>{complexity} (x{COMPLEXITY_MULTIPLIERS[complexity]})</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mb-8">
+                <h3 className="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2">Stage Breakdown</h3>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent border-slate-200">
+                      <TableHead className="text-slate-900 font-bold w-[50%]">Stage</TableHead>
+                      <TableHead className="text-right text-slate-900 font-bold">Perc.</TableHead>
+                      <TableHead className="text-right text-slate-900 font-bold">Amount (Excl. VAT)</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {calculations.stageBreakdown.map((stage) => (
+                      <TableRow key={stage.id} className={`border-slate-100 ${!stage.isSelected ? "opacity-40 grayscale" : ""}`}>
+                        <TableCell className="font-medium">
+                          {stage.name}
+                          {!stage.isSelected && <span className="ml-2 text-xs text-red-500 font-normal">(Excluded)</span>}
+                        </TableCell>
+                        <TableCell className="text-right text-slate-500 font-mono">{stage.percentage}%</TableCell>
+                        <TableCell className="text-right font-mono font-medium">
+                          {stage.isSelected ? formatCurrency(stage.value) : "-"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                  <TableFooter className="bg-slate-50 border-t-2 border-slate-900">
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={2} className="font-bold text-base text-slate-900">Total Professional Fee</TableCell>
+                      <TableCell className="text-right font-bold text-base text-slate-900 font-mono">
+                        {formatCurrency(calculations.totalFee)}
+                      </TableCell>
+                    </TableRow>
+                  </TableFooter>
+                </Table>
+              </div>
+
+              <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
+                <p className="font-bold mb-1">Note on Tariffs</p>
+                <p>This fee proposal is calculated in accordance with the SACAP 2024/2025 Board Notice. 
+                   A complexity factor of <strong>{COMPLEXITY_MULTIPLIERS[complexity]}</strong> has been applied based on the <strong>{complexity}</strong> complexity determination for <strong>{buildingType}</strong> buildings.
+                   {discount[0] > 0 && <span> A voluntary discount of <strong>{discount[0]}%</strong> has been applied.</span>}
+                </p>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="bg-slate-900 text-slate-400 p-6 text-xs flex justify-between items-center mt-auto">
+              <p>Generated on {new Date().toLocaleDateString()}</p>
+              <p>E&OE • Valid for 30 Days</p>
+            </div>
+          </div>
+          
+          <div className="mt-6 flex justify-end gap-4">
+            <Button variant="outline" className="gap-2" onClick={() => {
+               setClientName(""); setProjectName(""); setProjectValue("2500000");
+            }}>
+              <RotateCcw size={16} /> Reset
+            </Button>
+            <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => window.print()}>
+              <Download size={16} /> Download PDF / Print
+            </Button>
+          </div>
+        </div>
+
+      </div>
+      
+      {/* Print Styles */}
+      <style>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          .print-preview, .print-preview * {
+            visibility: visible;
+          }
+          .print-preview {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            margin: 0;
+            box-shadow: none;
+            border-radius: 0;
+          }
+          /* Hide scrollbars and inputs in print */
+        }
+      `}</style>
+    </div>
+  );
+}
