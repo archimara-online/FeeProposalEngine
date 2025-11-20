@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/table";
 import { 
   WORK_STAGES, 
-  COMPLEXITY_MULTIPLIERS, 
   BUILDING_TYPES, 
   calculateBaseFee,
   type Complexity,
@@ -57,12 +56,11 @@ export default function ProposalGenerator() {
     const value = parseFloat(projectValue) || 0;
     
     // Get the raw breakdown
-    const feeData = calculateBaseFee(value);
+    const feeData = calculateBaseFee(value, complexity);
     
-    const complexityFactor = COMPLEXITY_MULTIPLIERS[complexity];
-    
-    // Apply complexity to the TOTAL base fee (standard practice)
-    const adjustedFee = feeData.totalBaseFee * complexityFactor;
+    // NO - In the new table structure, complexity is already baked into the tables.
+    // So we DO NOT apply a separate complexity factor multiplier.
+    const adjustedFee = feeData.totalBaseFee;
     
     const discountAmount = adjustedFee * (discount[0] / 100);
     const finalFee = adjustedFee - discountAmount;
@@ -86,7 +84,7 @@ export default function ProposalGenerator() {
       finalFee,
       stageBreakdown,
       totalFee,
-      complexityFactor
+      complexityFactor: 1.0 // Complexity is intrinsic to the table selection now
     };
   }, [projectValue, complexity, discount, selectedStages]);
 
@@ -349,11 +347,11 @@ export default function ProposalGenerator() {
                   {/* Adjustments Block */}
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div className="space-y-1">
-                       <p className="text-slate-500">Complexity ({complexity})</p>
+                       <p className="text-slate-500">Complexity</p>
                        <p className="text-slate-500">Discount ({discount[0]}%)</p>
                     </div>
                     <div className="space-y-1 text-right">
-                       <p className="font-mono">x {calculations.complexityFactor.toFixed(2)}</p>
+                       <p className="font-mono">{complexity}</p>
                        <p className="font-mono text-red-600">({formatCurrency(calculations.discountAmount)})</p>
                     </div>
                   </div>
@@ -402,7 +400,7 @@ export default function ProposalGenerator() {
                 <p className="font-bold mb-1 text-slate-900">Note on Tariffs</p>
                 <p>This fee proposal is calculated in accordance with the SACAP 2024/2025 Board Notice. 
                    Base Fee = Primary Fee + Secondary Fee.
-                   A complexity factor of <strong>{calculations.complexityFactor}</strong> has been applied based on the <strong>{complexity}</strong> complexity determination for <strong>{buildingType}</strong> buildings.
+                   Fees are determined using the <strong>{complexity} Complexity</strong> tariff table for <strong>{buildingType}</strong> buildings.
                 </p>
               </div>
             </div>

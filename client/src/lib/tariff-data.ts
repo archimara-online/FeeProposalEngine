@@ -26,28 +26,58 @@ export const WORK_STAGES: WorkStage[] = [
   { id: "6", name: "Stage 6: Close Out", percentage: 3, description: "Final delivery and handover." },
 ];
 
-// Updated to reflect a cumulative structure for Primary/Secondary calculation
-// Each bracket applies to the value EXCEEDING the previous limit.
-// min: Start of the bracket
-// primary: The base fee for reaching this bracket (The "Primary Fee")
-// rate: The percentage applied to the amount above the 'min' (The "Secondary Fee" rate)
-export const TARIFF_BRACKETS = [
-  { min: 0,         primary: 0,         rate: 0.1250 }, // Up to 600k
-  { min: 600000,    primary: 75000,     rate: 0.1200 }, // 600k - 1m
-  { min: 1000000,   primary: 123000,    rate: 0.1100 }, // 1m - 4m
-  { min: 4000000,   primary: 453000,    rate: 0.1000 }, // 4m - 8m
-  { min: 8000000,   primary: 853000,    rate: 0.0950 }, // 8m - 16m
-  { min: 16000000,  primary: 1613000,   rate: 0.0900 }, // 16m - 32m
-  { min: 32000000,  primary: 3053000,   rate: 0.0850 }, // 32m - 64m
-  { min: 64000000,  primary: 5773000,   rate: 0.0800 }, // 64m - 130m
-  { min: 130000000, primary: 11053000,  rate: 0.0750 }, // 130m - 250m
-  { min: 250000000, primary: 20053000,  rate: 0.0700 }, // 250m+
-];
+export interface TariffBracket {
+  min: number;
+  primary: number;
+  rate: number; // stored as decimal (e.g. 17.53% = 0.1753)
+}
 
-export const COMPLEXITY_MULTIPLIERS: Record<Complexity, number> = {
-  "Low": 0.85,
-  "Medium": 1.0,
-  "High": 1.15,
+// SACAP 2024-2025 Board Notice 672 of 2024
+// Percentages are stored as decimals (17.53% -> 0.1753)
+
+export const TARIFF_TABLES: Record<Complexity, TariffBracket[]> = {
+  "Low": [
+    { min: 1, primary: 11341.85, rate: 0.1753 },
+    { min: 200001.00, primary: 46393.33, rate: 0.1685 },
+    { min: 650001.00, primary: 122193.97, rate: 0.1243 },
+    { min: 2000001.00, primary: 289927.74, rate: 0.1083 },
+    { min: 4000001.00, primary: 506559.80, rate: 0.1055 },
+    { min: 6500001.00, primary: 770251.28, rate: 0.0916 },
+    { min: 13000001.00, primary: 1365321.64, rate: 0.0886 },
+    { min: 40000001.00, primary: 3755421.23, rate: 0.0885 },
+    { min: 130000001.00, primary: 11717437.86, rate: 0.0828 },
+    { min: 260000001.00, primary: 22475739.42, rate: 0.0808 },
+    { min: 520000001.00, primary: 43501431.14, rate: 0.0788 },
+    { min: 1040000001.00, primary: 84483711.59, rate: 0.0728 },
+  ],
+  "Medium": [
+    { min: 1, primary: 13570.07, rate: 0.2096 },
+    { min: 200001.00, primary: 55507.74, rate: 0.2016 },
+    { min: 650001.00, primary: 146200.15, rate: 0.1487 },
+    { min: 2000001.00, primary: 346886.84, rate: 0.1296 },
+    { min: 4000001.00, primary: 606078.35, rate: 0.1262 },
+    { min: 6500001.00, primary: 921574.57, rate: 0.1095 },
+    { min: 13000001.00, primary: 1633552.23, rate: 0.1060 },
+    { min: 40000001.00, primary: 4493209.93, rate: 0.1059 },
+    { min: 130000001.00, primary: 14019441.47, rate: 0.0991 },
+    { min: 260000001.00, primary: 26891315.09, rate: 0.0968 },
+    { min: 520000001.00, primary: 52047706.61, rate: 0.0943 },
+    { min: 1040000001.00, primary: 101081351.13, rate: 0.0871 },
+  ],
+  "High": [
+    { min: 1, primary: 15798.28, rate: 0.2441 },
+    { min: 200001.00, primary: 64622.16, rate: 0.2347 },
+    { min: 650001.00, primary: 170206.35, rate: 0.1731 },
+    { min: 2000001.00, primary: 403845.93, rate: 0.1509 },
+    { min: 4000001.00, primary: 705596.92, rate: 0.1469 },
+    { min: 6500001.00, primary: 1072897.87, rate: 0.1276 },
+    { min: 13000001.00, primary: 1901782.84, rate: 0.1233 },
+    { min: 40000001.00, primary: 5230998.63, rate: 0.1233 },
+    { min: 130000001.00, primary: 16321445.09, rate: 0.1152 },
+    { min: 260000001.00, primary: 31306890.75, rate: 0.1126 },
+    { min: 520000001.00, primary: 60593982.10, rate: 0.1098 },
+    { min: 1040000001.00, primary: 117678990.65, rate: 0.1016 },
+  ]
 };
 
 export const BUILDING_TYPES: Record<BuildingType, Complexity> = {
@@ -67,27 +97,37 @@ export interface FeeBreakdown {
   bracketRate: number;
 }
 
-export function calculateBaseFee(costOfWorks: number): FeeBreakdown {
-  // 1. Find the correct bracket
-  // We look for the highest bracket where costOfWorks >= min
-  let selectedBracket = TARIFF_BRACKETS[0];
+export function calculateBaseFee(costOfWorks: number, complexity: Complexity): FeeBreakdown {
+  const brackets = TARIFF_TABLES[complexity];
   
-  for (let i = 0; i < TARIFF_BRACKETS.length; i++) {
-    if (costOfWorks >= TARIFF_BRACKETS[i].min) {
-      selectedBracket = TARIFF_BRACKETS[i];
+  // Find the highest bracket where costOfWorks >= min
+  let selectedBracket = brackets[0];
+  
+  for (let i = 0; i < brackets.length; i++) {
+    if (costOfWorks >= brackets[i].min) {
+      selectedBracket = brackets[i];
     } else {
-      break; // We've gone past our bracket
+      break;
     }
   }
 
-  // 2. Calculate Primary Fee (Fixed Base)
+  // From the PDF:
+  // Calculated as (Applicable Value of Works minus Column E) x % in terms of Column D.
+  // Column E in the table is the "min" value of the bracket (e.g., 200 001, 00).
+  // Column D is the "rate" (e.g., 16.85%).
+  // Primary Fee (C) is the base fee.
+  
   const primaryFee = selectedBracket.primary;
-
-  // 3. Calculate Secondary Fee (Rate * Balance)
+  
+  // For the first bracket (min 1), the "balance over" logic is slightly different in the table (it says "1").
+  // Technically it's (Value - 1) * rate + primary. 
+  // But usually for the first bracket, primary fee is for value 1? 
+  // Table 1 Row 1: Value 1 - 200,000. Primary 11341.85. Add 17.53% on balance over 1.
+  // So if value is 100,000. Fee = 11341.85 + (100,000 - 1) * 0.1753.
+  
   const balance = costOfWorks - selectedBracket.min;
   const secondaryFee = balance * selectedBracket.rate;
 
-  // 4. Total
   const totalBaseFee = primaryFee + secondaryFee;
 
   return {
