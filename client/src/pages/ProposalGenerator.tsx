@@ -164,12 +164,14 @@ export default function ProposalGenerator() {
                   <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input 
                     id="value" 
-                    type="number" 
+                    type="number"
+                    step="0.01"
                     value={projectValue}
                     onChange={(e) => setProjectValue(e.target.value)}
                     className="pl-9 bg-background font-mono focus:ring-primary/20 focus:border-primary"
                   />
                 </div>
+                <p className="text-[10px] text-muted-foreground">Enter exact value (e.g. 2500123.45) for precise calculation.</p>
               </div>
             </CardContent>
           </Card>
@@ -229,7 +231,7 @@ export default function ProposalGenerator() {
                 <Slider 
                   value={discount} 
                   onValueChange={setDiscount} 
-                  max={25} 
+                  max={60} 
                   step={0.5}
                   className="py-2"
                 />
