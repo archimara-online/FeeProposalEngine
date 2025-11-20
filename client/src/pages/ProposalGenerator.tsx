@@ -32,7 +32,7 @@ import {
   type BuildingType
 } from "@/lib/tariff-data";
 import { Calculator, Building2, Briefcase, Download, RotateCcw, DollarSign, Percent } from "lucide-react";
-import logoImage from "@assets/generated_images/minimalist_architectural_logo.png";
+import logoImage from "@assets/archImara stationary logo_1763667535286.png";
 
 export default function ProposalGenerator() {
   // --- State ---
@@ -62,8 +62,6 @@ export default function ProposalGenerator() {
     const complexityFactor = COMPLEXITY_MULTIPLIERS[complexity];
     
     // Apply complexity to the TOTAL base fee (standard practice)
-    // Or should it apply to primary and secondary? Usually it applies to the calculated fee.
-    // Fee = (Primary + Secondary) * Complexity
     const adjustedFee = feeData.totalBaseFee * complexityFactor;
     
     const discountAmount = adjustedFee * (discount[0] / 100);
@@ -124,7 +122,7 @@ export default function ProposalGenerator() {
         {/* LEFT COLUMN: CONTROLS */}
         <div className="lg:col-span-1 space-y-6">
           <div className="flex items-center gap-3 mb-8">
-            <div className="h-10 w-10 bg-primary text-primary-foreground rounded-lg flex items-center justify-center">
+            <div className="h-10 w-10 bg-primary text-primary-foreground rounded-lg flex items-center justify-center shadow-lg shadow-primary/20">
               <Calculator size={20} />
             </div>
             <div>
@@ -147,7 +145,7 @@ export default function ProposalGenerator() {
                   placeholder="e.g. Dr. S. Khumalo" 
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
-                  className="bg-background"
+                  className="bg-background focus:ring-primary/20 focus:border-primary"
                 />
               </div>
               <div className="space-y-2">
@@ -157,7 +155,7 @@ export default function ProposalGenerator() {
                   placeholder="e.g. Sandton Extension" 
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
-                  className="bg-background"
+                  className="bg-background focus:ring-primary/20 focus:border-primary"
                 />
               </div>
               <div className="space-y-2">
@@ -169,7 +167,7 @@ export default function ProposalGenerator() {
                     type="number" 
                     value={projectValue}
                     onChange={(e) => setProjectValue(e.target.value)}
-                    className="pl-9 bg-background font-mono"
+                    className="pl-9 bg-background font-mono focus:ring-primary/20 focus:border-primary"
                   />
                 </div>
               </div>
@@ -186,7 +184,7 @@ export default function ProposalGenerator() {
               <div className="space-y-2">
                 <Label>Building Type</Label>
                 <Select value={buildingType} onValueChange={(v) => setBuildingType(v as BuildingType)}>
-                  <SelectTrigger className="bg-background">
+                  <SelectTrigger className="bg-background focus:ring-primary/20 focus:border-primary">
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -203,7 +201,7 @@ export default function ProposalGenerator() {
                   <span className={`text-xs px-2 py-1 rounded-full font-medium
                     ${complexity === 'Low' ? 'bg-green-100 text-green-700' : 
                       complexity === 'Medium' ? 'bg-blue-100 text-blue-700' : 
-                      'bg-orange-100 text-orange-700'}`}
+                      'bg-red-100 text-red-700'}`}
                   >
                     {complexity}
                   </span>
@@ -215,7 +213,7 @@ export default function ProposalGenerator() {
                       variant={complexity === c ? "default" : "outline"}
                       size="sm"
                       onClick={() => setComplexity(c)}
-                      className="w-full text-xs"
+                      className={`w-full text-xs ${complexity === c ? 'bg-primary text-primary-foreground' : ''}`}
                     >
                       {c}
                     </Button>
@@ -253,6 +251,7 @@ export default function ProposalGenerator() {
                       id={`stage-${stage.id}`} 
                       checked={selectedStages.includes(stage.id)}
                       onCheckedChange={() => toggleStage(stage.id)}
+                      className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                     />
                     <div className="space-y-0.5">
                       <Label htmlFor={`stage-${stage.id}`} className="text-sm font-medium cursor-pointer">
@@ -271,27 +270,32 @@ export default function ProposalGenerator() {
         {/* RIGHT COLUMN: PROPOSAL PREVIEW */}
         <div className="lg:col-span-2">
           <div className="bg-white text-slate-900 shadow-2xl rounded-xl overflow-hidden min-h-[800px] flex flex-col relative print-preview">
-            {/* Header */}
-            <div className="bg-slate-900 text-white p-8 flex justify-between items-start">
-              <div>
-                <h2 className="font-serif text-3xl font-bold mb-2">Fee Proposal</h2>
-                <p className="text-slate-400 text-sm uppercase tracking-wider">Professional Architectural Services</p>
+            {/* Header - Updated for Banner Logo */}
+            <div className="bg-white border-b-4 border-primary p-6">
+              <div className="w-full flex justify-center mb-4">
+                 <img src={logoImage} alt="Arch Imara Logo" className="max-h-32 object-contain w-full max-w-xl" />
               </div>
-              <div className="bg-white p-2 rounded-sm h-16 w-16 flex items-center justify-center overflow-hidden">
-                <img src={logoImage} alt="Logo" className="w-full h-full object-contain" />
+              <div className="flex justify-between items-end mt-4 border-t border-slate-100 pt-4">
+                 <div>
+                   <h2 className="font-serif text-2xl font-bold text-slate-900">Fee Proposal</h2>
+                   <p className="text-primary text-xs uppercase tracking-wider font-bold">Professional Architectural Services</p>
+                 </div>
+                 <div className="text-right text-xs text-slate-500">
+                   <p>{new Date().toLocaleDateString()}</p>
+                 </div>
               </div>
             </div>
 
             {/* Info Bar */}
-            <div className="bg-slate-100 p-6 grid grid-cols-2 gap-8 border-b border-slate-200">
+            <div className="bg-slate-50 p-6 grid grid-cols-2 gap-8 border-b border-slate-200">
               <div>
-                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Client</h3>
-                <p className="font-serif text-lg">{clientName || "Client Name"}</p>
+                <h3 className="text-xs font-bold text-primary uppercase tracking-widest mb-1">Client</h3>
+                <p className="font-serif text-lg text-slate-900">{clientName || "Client Name"}</p>
                 <p className="text-sm text-slate-600 mt-1">{projectAddress}</p>
               </div>
               <div className="text-right">
-                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Project</h3>
-                <p className="font-serif text-lg">{projectName || "New Project"}</p>
+                <h3 className="text-xs font-bold text-primary uppercase tracking-widest mb-1">Project</h3>
+                <p className="font-serif text-lg text-slate-900">{projectName || "New Project"}</p>
                 <p className="text-sm text-slate-600 mt-1 font-mono">{formatCurrency(parseFloat(projectValue))}</p>
               </div>
             </div>
@@ -299,11 +303,14 @@ export default function ProposalGenerator() {
             {/* Content */}
             <div className="p-8 flex-grow">
               <div className="mb-8">
-                <h3 className="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2">Fee Calculation</h3>
+                <h3 className="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-primary rounded-full"></div>
+                  Fee Calculation
+                </h3>
                 
                 <div className="grid grid-cols-1 gap-6">
                   {/* Base Calculation Block */}
-                  <div className="bg-slate-50 p-4 rounded-md border border-slate-100">
+                  <div className="bg-white p-4 rounded-md border border-slate-200 shadow-sm">
                      <div className="grid grid-cols-2 gap-2 text-sm mb-2">
                         <div className="text-slate-500">Project Value</div>
                         <div className="text-right font-mono">{formatCurrency(parseFloat(projectValue))}</div>
@@ -330,10 +337,10 @@ export default function ProposalGenerator() {
                         <div className="text-right font-mono font-medium text-slate-700">{formatCurrency(calculations.secondaryFee)}</div>
                      </div>
 
-                     <Separator className="my-2"/>
+                     <Separator className="my-2 bg-slate-200"/>
                      <div className="grid grid-cols-2 gap-2 text-sm font-bold">
                         <div className="text-slate-900">Total Base Fee</div>
-                        <div className="text-right font-mono">{formatCurrency(calculations.totalBaseFee)}</div>
+                        <div className="text-right font-mono text-primary">{formatCurrency(calculations.totalBaseFee)}</div>
                      </div>
                   </div>
 
@@ -352,7 +359,10 @@ export default function ProposalGenerator() {
               </div>
 
               <div className="mb-8">
-                <h3 className="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2">Stage Breakdown</h3>
+                <h3 className="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-primary rounded-full"></div>
+                  Stage Breakdown
+                </h3>
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent border-slate-200">
@@ -375,10 +385,10 @@ export default function ProposalGenerator() {
                       </TableRow>
                     ))}
                   </TableBody>
-                  <TableFooter className="bg-slate-50 border-t-2 border-slate-900">
+                  <TableFooter className="bg-primary/5 border-t-2 border-primary">
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={2} className="font-bold text-base text-slate-900">Total Professional Fee</TableCell>
-                      <TableCell className="text-right font-bold text-base text-slate-900 font-mono">
+                      <TableCell colSpan={2} className="font-bold text-base text-primary">Total Professional Fee</TableCell>
+                      <TableCell className="text-right font-bold text-base text-primary font-mono">
                         {formatCurrency(calculations.totalFee)}
                       </TableCell>
                     </TableRow>
@@ -386,8 +396,8 @@ export default function ProposalGenerator() {
                 </Table>
               </div>
 
-              <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
-                <p className="font-bold mb-1">Note on Tariffs</p>
+              <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm text-slate-600">
+                <p className="font-bold mb-1 text-slate-900">Note on Tariffs</p>
                 <p>This fee proposal is calculated in accordance with the SACAP 2024/2025 Board Notice. 
                    Base Fee = Primary Fee + Secondary Fee.
                    A complexity factor of <strong>{calculations.complexityFactor}</strong> has been applied based on the <strong>{complexity}</strong> complexity determination for <strong>{buildingType}</strong> buildings.
@@ -396,19 +406,19 @@ export default function ProposalGenerator() {
             </div>
 
             {/* Footer */}
-            <div className="bg-slate-900 text-slate-400 p-6 text-xs flex justify-between items-center mt-auto">
-              <p>Generated on {new Date().toLocaleDateString()}</p>
-              <p>E&OE • Valid for 30 Days</p>
+            <div className="bg-white border-t border-slate-100 text-slate-400 p-6 text-xs flex justify-between items-center mt-auto">
+              <p>Arch Imara Consulting CC</p>
+              <p>Where Vision Finds Structure</p>
             </div>
           </div>
           
           <div className="mt-6 flex justify-end gap-4">
-            <Button variant="outline" className="gap-2" onClick={() => {
+            <Button variant="outline" className="gap-2 hover:bg-primary/5 hover:text-primary hover:border-primary/30" onClick={() => {
                setClientName(""); setProjectName(""); setProjectValue("2500000");
             }}>
               <RotateCcw size={16} /> Reset
             </Button>
-            <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => window.print()}>
+            <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/25" onClick={() => window.print()}>
               <Download size={16} /> Download PDF / Print
             </Button>
           </div>
@@ -433,6 +443,7 @@ export default function ProposalGenerator() {
             margin: 0;
             box-shadow: none;
             border-radius: 0;
+            min-height: 100vh;
           }
           /* Hide scrollbars and inputs in print */
         }
