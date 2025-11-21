@@ -397,7 +397,6 @@ export default function ProposalGenerator() {
                       <TableHead className="text-slate-900 font-bold w-[40%]">Stage</TableHead>
                       <TableHead className="text-right text-slate-900 font-bold">Perc.</TableHead>
                       <TableHead className="text-right text-slate-900 font-bold">Gross</TableHead>
-                      <TableHead className="text-right text-slate-900 font-bold">Disc.</TableHead>
                       <TableHead className="text-right text-slate-900 font-bold">Net Amount</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -412,9 +411,6 @@ export default function ProposalGenerator() {
                         <TableCell className="text-right text-slate-500 font-mono text-xs">
                           {stage.isSelected ? formatCurrency(stage.baseValue) : "-"}
                         </TableCell>
-                        <TableCell className="text-right text-red-500 font-mono text-xs">
-                           {stage.isSelected && stage.discountPercent > 0 ? `-${stage.discountPercent}%` : "-"}
-                        </TableCell>
                         <TableCell className="text-right font-mono font-medium">
                           {stage.isSelected ? formatCurrency(stage.value) : "-"}
                         </TableCell>
@@ -423,7 +419,7 @@ export default function ProposalGenerator() {
                   </TableBody>
                   <TableFooter className="bg-primary/5 border-t-2 border-primary">
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={4} className="font-bold text-base text-primary">Total Professional Fee</TableCell>
+                      <TableCell colSpan={3} className="font-bold text-base text-primary">Total Professional Fee</TableCell>
                       <TableCell className="text-right font-bold text-base text-primary font-mono">
                         {formatCurrency(calculations.totalFee)}
                       </TableCell>
