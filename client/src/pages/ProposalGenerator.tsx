@@ -85,6 +85,8 @@ export default function ProposalGenerator() {
 
     const totalFee = stageBreakdown.reduce((acc, curr) => acc + curr.value, 0);
     const totalDiscountAmount = stageBreakdown.reduce((acc, curr) => acc + curr.discountAmount, 0);
+    const totalGrossFee = stageBreakdown.reduce((acc, curr) => acc + curr.baseValue, 0);
+    const effectiveDiscountPercent = totalGrossFee > 0 ? (totalDiscountAmount / totalGrossFee) * 100 : 0;
 
     return {
       ...feeData,
@@ -93,6 +95,7 @@ export default function ProposalGenerator() {
       finalFee: totalFee,
       stageBreakdown,
       totalFee,
+      effectiveDiscountPercent,
       complexityFactor: 1.0 // Complexity is intrinsic to the table selection now
     };
   }, [projectValue, complexity, stageDiscounts, selectedStages]);
@@ -374,7 +377,10 @@ export default function ProposalGenerator() {
                     </div>
                     <div className="space-y-1 text-right">
                        <p className="font-mono">{complexity}</p>
-                       <p className="font-mono text-red-600">({formatCurrency(calculations.discountAmount)})</p>
+                       <p className="font-mono text-red-600">
+                         ({formatCurrency(calculations.discountAmount)}) 
+                         <span className="text-xs ml-1">-{formatPercent(calculations.effectiveDiscountPercent / 100)}</span>
+                       </p>
                     </div>
                   </div>
                 </div>
