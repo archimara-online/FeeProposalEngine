@@ -42,7 +42,9 @@ export default function ProposalGenerator() {
   
   const [buildingType, setBuildingType] = useState<BuildingType>("Residential");
   const [complexity, setComplexity] = useState<Complexity>("Medium");
-  const [discount, setDiscount] = useState([0]);
+  
+  // New: Stage-specific discounts
+  const [stageDiscounts, setStageDiscounts] = useState<Record<string, number>>({});
   
   const [selectedStages, setSelectedStages] = useState<string[]>(WORK_STAGES.map(s => s.id));
 
@@ -62,37 +64,51 @@ export default function ProposalGenerator() {
     // So we DO NOT apply a separate complexity factor multiplier.
     const adjustedFee = feeData.totalBaseFee;
     
-    const discountAmount = adjustedFee * (discount[0] / 100);
-    const finalFee = adjustedFee - discountAmount;
-
+    // Calculate stages and their individual discounts
     const stageBreakdown = WORK_STAGES.map(stage => {
       const isSelected = selectedStages.includes(stage.id);
-      const stageValue = isSelected ? finalFee * (stage.percentage / 100) : 0;
+      const baseValue = isSelected ? adjustedFee * (stage.percentage / 100) : 0;
+      
+      const discountPercent = stageDiscounts[stage.id] || 0;
+      const discountAmount = baseValue * (discountPercent / 100);
+      const finalValue = baseValue - discountAmount;
+      
       return {
         ...stage,
-        value: stageValue,
+        baseValue,
+        discountPercent,
+        discountAmount,
+        value: finalValue,
         isSelected
       };
     });
 
     const totalFee = stageBreakdown.reduce((acc, curr) => acc + curr.value, 0);
+    const totalDiscountAmount = stageBreakdown.reduce((acc, curr) => acc + curr.discountAmount, 0);
 
     return {
       ...feeData,
       adjustedFee,
-      discountAmount,
-      finalFee,
+      discountAmount: totalDiscountAmount,
+      finalFee: totalFee,
       stageBreakdown,
       totalFee,
       complexityFactor: 1.0 // Complexity is intrinsic to the table selection now
     };
-  }, [projectValue, complexity, discount, selectedStages]);
+  }, [projectValue, complexity, stageDiscounts, selectedStages]);
 
   // --- Handlers ---
   const toggleStage = (id: string) => {
     setSelectedStages(prev => 
       prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]
     );
+  };
+  
+  const updateStageDiscount = (id: string, val: number) => {
+    setStageDiscounts(prev => ({
+      ...prev,
+      [id]: val
+    }));
   };
 
   // Precise formatting: No rounding, 2 decimals always
@@ -220,49 +236,55 @@ export default function ProposalGenerator() {
                   ))}
                 </div>
               </div>
-
-              <div className="space-y-4 pt-2">
-                <div className="flex items-center justify-between">
-                  <Label>Discount Adjustment</Label>
-                  <span className="font-mono text-sm text-muted-foreground">-{discount[0]}%</span>
-                </div>
-                <Slider 
-                  value={discount} 
-                  onValueChange={setDiscount} 
-                  max={60} 
-                  step={0.5}
-                  className="py-2"
-                />
-              </div>
             </CardContent>
           </Card>
 
           <Card className="border-none shadow-lg bg-card/50 backdrop-blur-sm ring-1 ring-border/50">
             <CardHeader>
               <CardTitle className="text-lg font-medium flex items-center gap-2">
-                <Percent size={18} className="text-primary" /> Work Stages
+                <Percent size={18} className="text-primary" /> Work Stages & Discounts
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-0 divide-y divide-border">
-              {WORK_STAGES.map((stage) => (
-                <div key={stage.id} className="flex items-center justify-between py-3 hover:bg-muted/50 px-2 -mx-2 rounded transition-colors">
-                  <div className="flex items-center gap-3">
-                    <Checkbox 
-                      id={`stage-${stage.id}`} 
-                      checked={selectedStages.includes(stage.id)}
-                      onCheckedChange={() => toggleStage(stage.id)}
-                      className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                    />
-                    <div className="space-y-0.5">
-                      <Label htmlFor={`stage-${stage.id}`} className="text-sm font-medium cursor-pointer">
-                        {stage.name}
-                      </Label>
-                      <p className="text-[10px] text-muted-foreground">{stage.description}</p>
+              {WORK_STAGES.map((stage) => {
+                const isSelected = selectedStages.includes(stage.id);
+                return (
+                <div key={stage.id} className="py-4 hover:bg-muted/50 px-2 -mx-2 rounded transition-colors">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-3">
+                      <Checkbox 
+                        id={`stage-${stage.id}`} 
+                        checked={isSelected}
+                        onCheckedChange={() => toggleStage(stage.id)}
+                        className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                      />
+                      <div className="space-y-0.5">
+                        <Label htmlFor={`stage-${stage.id}`} className="text-sm font-medium cursor-pointer">
+                          {stage.name}
+                        </Label>
+                        <p className="text-[10px] text-muted-foreground">{stage.description}</p>
+                      </div>
                     </div>
+                    <span className="text-xs font-mono font-medium text-muted-foreground">{stage.percentage}%</span>
                   </div>
-                  <span className="text-xs font-mono font-medium text-muted-foreground">{stage.percentage}%</span>
+                  
+                  {isSelected && (
+                    <div className="pl-8 pr-2 pt-1 space-y-1">
+                       <div className="flex justify-between text-[10px] text-muted-foreground uppercase tracking-wider font-bold">
+                         <span>Discount</span>
+                         <span>{stageDiscounts[stage.id] || 0}%</span>
+                       </div>
+                       <Slider 
+                        value={[stageDiscounts[stage.id] || 0]} 
+                        onValueChange={(val) => updateStageDiscount(stage.id, val[0])} 
+                        max={100} 
+                        step={0.5}
+                        className="py-2"
+                      />
+                    </div>
+                  )}
                 </div>
-              ))}
+              )})}
             </CardContent>
           </Card>
         </div>
@@ -348,7 +370,7 @@ export default function ProposalGenerator() {
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div className="space-y-1">
                        <p className="text-slate-500">Complexity</p>
-                       <p className="text-slate-500">Discount ({discount[0]}%)</p>
+                       <p className="text-slate-500">Total Discount Applied</p>
                     </div>
                     <div className="space-y-1 text-right">
                        <p className="font-mono">{complexity}</p>
@@ -366,9 +388,11 @@ export default function ProposalGenerator() {
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent border-slate-200">
-                      <TableHead className="text-slate-900 font-bold w-[50%]">Stage</TableHead>
+                      <TableHead className="text-slate-900 font-bold w-[40%]">Stage</TableHead>
                       <TableHead className="text-right text-slate-900 font-bold">Perc.</TableHead>
-                      <TableHead className="text-right text-slate-900 font-bold">Amount (Excl. VAT)</TableHead>
+                      <TableHead className="text-right text-slate-900 font-bold">Gross</TableHead>
+                      <TableHead className="text-right text-slate-900 font-bold">Disc.</TableHead>
+                      <TableHead className="text-right text-slate-900 font-bold">Net Amount</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -379,6 +403,12 @@ export default function ProposalGenerator() {
                           {!stage.isSelected && <span className="ml-2 text-xs text-red-500 font-normal">(Excluded)</span>}
                         </TableCell>
                         <TableCell className="text-right text-slate-500 font-mono">{stage.percentage}%</TableCell>
+                        <TableCell className="text-right text-slate-500 font-mono text-xs">
+                          {stage.isSelected ? formatCurrency(stage.baseValue) : "-"}
+                        </TableCell>
+                        <TableCell className="text-right text-red-500 font-mono text-xs">
+                           {stage.isSelected && stage.discountPercent > 0 ? `-${stage.discountPercent}%` : "-"}
+                        </TableCell>
                         <TableCell className="text-right font-mono font-medium">
                           {stage.isSelected ? formatCurrency(stage.value) : "-"}
                         </TableCell>
@@ -387,7 +417,7 @@ export default function ProposalGenerator() {
                   </TableBody>
                   <TableFooter className="bg-primary/5 border-t-2 border-primary">
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={2} className="font-bold text-base text-primary">Total Professional Fee</TableCell>
+                      <TableCell colSpan={4} className="font-bold text-base text-primary">Total Professional Fee</TableCell>
                       <TableCell className="text-right font-bold text-base text-primary font-mono">
                         {formatCurrency(calculations.totalFee)}
                       </TableCell>
@@ -415,6 +445,7 @@ export default function ProposalGenerator() {
           <div className="mt-6 flex justify-end gap-4">
             <Button variant="outline" className="gap-2 hover:bg-primary/5 hover:text-primary hover:border-primary/30" onClick={() => {
                setClientName(""); setProjectName(""); setProjectValue("2500000");
+               setStageDiscounts({});
             }}>
               <RotateCcw size={16} /> Reset
             </Button>
