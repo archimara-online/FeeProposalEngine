@@ -45,6 +45,7 @@ export default function ProposalGenerator() {
   
   // New: Stage-specific discounts
   const [stageDiscounts, setStageDiscounts] = useState<Record<string, number>>({});
+  const [globalDiscount, setGlobalDiscount] = useState<number>(0);
   
   const [selectedStages, setSelectedStages] = useState<string[]>(WORK_STAGES.map(s => s.id));
 
@@ -112,6 +113,16 @@ export default function ProposalGenerator() {
       ...prev,
       [id]: val
     }));
+  };
+
+  const updateGlobalDiscount = (val: number) => {
+    setGlobalDiscount(val);
+    // Apply global discount to all stages
+    const newDiscounts: Record<string, number> = {};
+    WORK_STAGES.forEach(stage => {
+      newDiscounts[stage.id] = val;
+    });
+    setStageDiscounts(newDiscounts);
   };
 
   // Precise formatting: No rounding, 2 decimals always
@@ -249,6 +260,20 @@ export default function ProposalGenerator() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-0 divide-y divide-border">
+              <div className="p-4 bg-muted/30">
+                <div className="flex justify-between text-xs font-medium mb-2 uppercase tracking-wider">
+                  <span>Global Discount (All Stages)</span>
+                  <span>{globalDiscount}%</span>
+                </div>
+                <Slider 
+                  value={[globalDiscount]} 
+                  onValueChange={(val) => updateGlobalDiscount(val[0])} 
+                  max={100} 
+                  step={0.5}
+                  className="py-2"
+                />
+                <p className="text-[10px] text-muted-foreground mt-1">Adjusting this will overwrite individual stage discounts.</p>
+              </div>
               {WORK_STAGES.map((stage) => {
                 const isSelected = selectedStages.includes(stage.id);
                 return (
@@ -451,7 +476,7 @@ export default function ProposalGenerator() {
           <div className="mt-6 flex justify-end gap-4">
             <Button variant="outline" className="gap-2 hover:bg-primary/5 hover:text-primary hover:border-primary/30" onClick={() => {
                setClientName(""); setProjectName(""); setProjectValue("2500000");
-               setStageDiscounts({});
+               setStageDiscounts({}); setGlobalDiscount(0);
             }}>
               <RotateCcw size={16} /> Reset
             </Button>
