@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arch Imara Fee Proposal Generator</title>
+    <!-- Tailwind CSS via CDN for standalone file -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        border: "hsl(214.3 31.8% 91.4%)",
+                        input: "hsl(214.3 31.8% 91.4%)",
+                        ring: "hsl(0 100% 50%)",
+                        background: "hsl(0 0% 100%)",
+                        foreground: "hsl(222.2 47.4% 11.2%)",
+                        primary: {
+                            DEFAULT: "#D91B1B",
+                            foreground: "hsl(210 40% 98%)",
+                        },
+                        secondary: {
+                            DEFAULT: "hsl(210 40% 96.1%)",
+                            foreground: "hsl(222.2 47.4% 11.2%)",
+                        },
+                        destructive: {
+                            DEFAULT: "hsl(0 100% 50%)",
+                            foreground: "hsl(210 40% 98%)",
+                        },
+                        muted: {
+                            DEFAULT: "hsl(210 40% 96.1%)",
+                            foreground: "hsl(215.4 16.3% 46.9%)",
+                        },
+                        accent: {
+                            DEFAULT: "hsl(210 40% 96.1%)",
+                            foreground: "hsl(222.2 47.4% 11.2%)",
+                        },
+                        popover: {
+                            DEFAULT: "hsl(0 0% 100%)",
+                            foreground: "hsl(222.2 47.4% 11.2%)",
+                        },
+                        card: {
+                            DEFAULT: "hsl(0 0% 100%)",
+                            foreground: "hsl(222.2 47.4% 11.2%)",
+                        },
+                    },
+                    borderRadius: {
+                        lg: "0.5rem",
+                        md: "calc(0.5rem - 2px)",
+                        sm: "calc(0.5rem - 4px)",
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styles to match shadcn/ui */
+        body {
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+        }
+        
+        .slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border-radius: 50%;
+            background: #D91B1B;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 0 0 1px #D91B1B;
+        }
+        
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #D91B1B;
+            cursor: pointer;
+            margin-top: -6px; 
+            box-shadow: 0 0 0 2px white, 0 0 0 3px #D91B1B;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 2px;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .print-preview, .print-preview * {
+                visibility: visible;
+            }
+            .print-preview {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0;
+                min-height: 100vh;
+            }
+            .no-print {
+                display: none !important;
+            }
+            /* Ensure background colors print */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-background p-6 md:p-12 text-foreground">
+
+<div id="app" class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+    
+    <!-- LEFT COLUMN: CONTROLS -->
+    <div class="lg:col-span-1 space-y-6 no-print">
+        <div class="flex items-center gap-3 mb-8">
+            <div class="h-10 w-10 bg-primary text-primary-foreground rounded-lg flex items-center justify-center shadow-lg shadow-primary/20">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+            </div>
+            <div>
+                <h1 class="font-sans text-xl font-bold leading-tight">Fee Architect</h1>
+                <p class="text-xs text-muted-foreground">SACAP 2024/2025 Estimator</p>
+            </div>
+        </div>
+
+        <!-- Project Details Card -->
+        <div class="rounded-lg border bg-card text-card-foreground shadow-sm">
+            <div class="flex flex-col space-y-1.5 p-6">
+                <h3 class="font-semibold leading-none tracking-tight flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg> 
+                    Project Details
+                </h3>
+            </div>
+            <div class="p-6 pt-0 space-y-4">
+                <div class="space-y-2">
+                    <label class="text-sm font-medium leading-none">Client Name</label>
+                    <input type="text" id="clientName" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. Dr. S. Khumalo">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-sm font-medium leading-none">Project Name</label>
+                    <input type="text" id="projectName" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. Sandton Extension">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-sm font-medium leading-none">Estimated Project Value (ZAR)</label>
+                    <div class="flex gap-2">
+                        <div class="relative flex-grow">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            <input type="number" id="projectValue" value="2500000" step="0.01" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 pl-9 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 font-mono">
+                        </div>
+                        <button id="openEstimator" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 w-9">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-muted-foreground">Enter exact value (e.g. 2500123.45) for precise calculation.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Parameters Card -->
+        <div class="rounded-lg border bg-card text-card-foreground shadow-sm">
+            <div class="flex flex-col space-y-1.5 p-6">
+                <h3 class="font-semibold leading-none tracking-tight flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
+                    Parameters
+                </h3>
+            </div>
+            <div class="p-6 pt-0 space-y-6">
+                <div class="space-y-2">
+                    <label class="text-sm font-medium leading-none">Building Type</label>
+                    <select id="buildingType" class="flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1">
+                        <option value="Residential">Residential</option>
+                        <option value="Commercial">Commercial</option>
+                        <option value="Industrial">Industrial</option>
+                        <option value="Education">Education</option>
+                        <option value="Healthcare">Healthcare</option>
+                        <option value="Public">Public</option>
+                    </select>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-medium leading-none">Complexity Scale</label>
+                        <span id="complexityBadge" class="text-xs px-2 py-1 rounded-full font-medium bg-blue-100 text-blue-700">Medium</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setComplexity('Low')" id="btnLow" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-8 px-3">Low</button>
+                        <button onclick="setComplexity('Medium')" id="btnMedium" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-8 px-3">Medium</button>
+                        <button onclick="setComplexity('High')" id="btnHigh" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-8 px-3">High</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Work Stages & Discounts Card -->
+        <div class="rounded-lg border bg-card text-card-foreground shadow-sm">
+            <div class="flex flex-col space-y-1.5 p-6">
+                <h3 class="font-semibold leading-none tracking-tight flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+                    Work Stages & Discounts
+                </h3>
+            </div>
+            <div class="p-0 space-y-0 divide-y divide-border">
+                <!-- Global Discount -->
+                <div class="pb-6 px-6 pt-2">
+                    <div class="flex justify-between items-center mb-3">
+                        <label class="text-sm font-bold text-primary">Global Discount</label>
+                        <span id="globalDiscountValue" class="text-xs font-bold text-primary">0%</span>
+                    </div>
+                    <input type="range" id="globalDiscountSlider" min="0" max="100" step="0.5" value="0" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-primary">
+                    <p class="text-[10px] text-muted-foreground mt-2 italic">
+                        Adjusting this slider applies the same discount to all stages.
+                    </p>
+                </div>
+
+                <!-- Stages Container -->
+                <div id="stagesContainer" class="px-4 pb-4">
+                    <!-- Stages will be injected here by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT COLUMN: PROPOSAL PREVIEW -->
+    <div class="lg:col-span-2">
+        <div class="bg-white text-slate-900 shadow-2xl rounded-xl overflow-hidden min-h-[800px] flex flex-col relative print-preview">
+            
+            <!-- Header -->
+            <div class="bg-white border-b-4 border-primary">
+                <div class="w-full h-auto bg-slate-100 flex items-center justify-center overflow-hidden relative" style="min-height: 150px;">
+                    <!-- Use a placeholder if image not available, or base64 -->
+                    <!-- Since this is standalone, we ideally need base64 or external URL. For now, using a placeholder text or try to use the replit asset URL if online -->
+                    <img src="https://replit.com/cdn-cgi/image/width=1920,quality=80/https://replit-docs-images.s3.amazonaws.com/attached_assets/Archimara%20A4%20Splash_1763669362793.png" alt="Arch Imara Header" class="w-full h-auto object-cover block">
+                </div>
+                <div class="flex justify-between items-end p-6 pt-4">
+                    <div>
+                        <h2 class="font-sans text-2xl font-bold text-slate-900">Fee Proposal</h2>
+                        <p class="text-primary text-xs uppercase tracking-wider font-bold">Professional Architectural Services</p>
+                    </div>
+                    <div class="text-right text-xs text-slate-500">
+                        <p id="currentDate">Date</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info Bar -->
+            <div class="bg-slate-50 p-6 grid grid-cols-2 gap-8 border-b border-slate-200">
+                <div>
+                    <h3 class="text-xs font-bold text-primary uppercase tracking-widest mb-1">Client</h3>
+                    <p id="displayClientName" class="font-sans text-lg text-slate-900">Client Name</p>
+                    <p id="displayProjectAddress" class="text-sm text-slate-600 mt-1"></p>
+                </div>
+                <div class="text-right">
+                    <h3 class="text-xs font-bold text-primary uppercase tracking-widest mb-1">Project</h3>
+                    <p id="displayProjectName" class="font-sans text-lg text-slate-900">New Project</p>
+                    <p id="displayProjectValue" class="text-sm text-slate-600 mt-1 font-mono">R 2,500,000.00</p>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="p-8 flex-grow">
+                
+                <!-- Construction Estimate Section (Hidden by default) -->
+                <div id="estimateSection" class="mb-8 hidden">
+                    <h3 class="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2 flex items-center gap-2">
+                        <div class="w-2 h-2 bg-primary rounded-full"></div>
+                        Construction Cost Estimate
+                    </h3>
+                    <div class="grid grid-cols-1 gap-6">
+                        <div class="bg-white p-4 rounded-md border border-slate-200 shadow-sm">
+                            <div class="grid grid-cols-2 gap-2 text-sm mb-2">
+                                <div class="text-slate-500">House Area</div>
+                                <div class="text-right font-mono"><span id="estDisplayArea">0</span> m²</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-sm mb-2">
+                                <div class="text-slate-500">Rate per m²</div>
+                                <div class="text-right font-mono" id="estDisplayRate">R 0.00</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-sm mb-2">
+                                <div class="text-slate-500">AECOM Category</div>
+                                <div class="text-right font-medium text-slate-900" id="estDisplayCategory">Standard</div>
+                            </div>
+                            <div class="my-2 h-[1px] w-full bg-slate-200"></div>
+                            <div class="grid grid-cols-2 gap-2 text-sm font-bold">
+                                <div class="text-slate-900">Estimated Value</div>
+                                <div class="text-right font-mono text-primary" id="estDisplayTotal">R 0.00</div>
+                            </div>
+                            
+                            <div class="mt-4 text-[10px] text-slate-500 italic border-t border-slate-100 pt-2 text-justify">
+                                <p class="mb-1">High-level, order-of-magnitude cost estimate for preliminary budgeting and professional fee calculation only.</p>
+                                <p class="mb-1">Actual construction costs will vary depending on design development, materials, finishes, specifications, procurement strategy, market conditions, site conditions, and statutory requirements.</p>
+                                <p>This is not a detailed Bill of Quantities and must be verified by a professional Quantity Surveyor once design information becomes available.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fee Calculation Section -->
+                <div class="mb-8">
+                    <h3 class="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2 flex items-center gap-2">
+                        <div class="w-2 h-2 bg-primary rounded-full"></div>
+                        Fee Calculation
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 gap-6">
+                        <div class="bg-white p-4 rounded-md border border-slate-200 shadow-sm">
+                             <div class="grid grid-cols-2 gap-2 text-sm mb-2">
+                                <div class="text-slate-500">Project Value</div>
+                                <div class="text-right font-mono" id="calcProjectValue">R 2,500,000.00</div>
+                             </div>
+                             <div class="grid grid-cols-2 gap-2 text-sm mb-2">
+                                <div class="text-slate-500">Bracket Base</div>
+                                <div class="text-right font-mono" id="calcBracketBase">R 346,886.84</div>
+                             </div>
+                             <div class="my-2 h-[1px] w-full bg-slate-200"></div>
+                             
+                             <div class="grid grid-cols-2 gap-2 text-sm mb-1">
+                                <div class="text-slate-700 font-medium">Primary Fee (Base)</div>
+                                <div class="text-right font-mono font-medium text-slate-700" id="calcPrimaryFee">R 346,886.84</div>
+                             </div>
+                             
+                             <div class="grid grid-cols-2 gap-2 text-sm mb-1">
+                                <div class="text-slate-500">Secondary Fee Rate</div>
+                                <div class="text-right font-mono text-slate-500" id="calcSecondaryRate">12.96%</div>
+                             </div>
+                             <div class="grid grid-cols-2 gap-2 text-sm mb-2">
+                                <div class="text-slate-700 font-medium">Secondary Fee (Calculated)</div>
+                                <div class="text-right font-mono font-medium text-slate-700" id="calcSecondaryFee">R 64,800.00</div>
+                             </div>
+
+                             <div class="my-2 h-[1px] w-full bg-slate-200"></div>
+                             <div class="grid grid-cols-2 gap-2 text-sm font-bold">
+                                <div class="text-slate-900">Total Base Fee</div>
+                                <div class="text-right font-mono text-primary" id="calcTotalBaseFee">R 411,686.84</div>
+                             </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                            <div class="space-y-1">
+                               <p class="text-slate-500">Complexity</p>
+                               <p class="text-slate-500">Total Discount Applied</p>
+                            </div>
+                            <div class="space-y-1 text-right">
+                               <p class="font-mono" id="calcComplexity">Medium</p>
+                               <p class="font-mono text-red-600">
+                                 (<span id="calcDiscountAmount">R 0.00</span>) 
+                                 <span class="text-xs ml-1" id="calcDiscountPercent">-0.00%</span>
+                               </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stage Breakdown Table -->
+                <div class="mb-8">
+                    <h3 class="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2 flex items-center gap-2">
+                        <div class="w-2 h-2 bg-primary rounded-full"></div>
+                        Stage Breakdown
+                    </h3>
+                    <div class="w-full overflow-auto">
+                        <table class="w-full caption-bottom text-sm">
+                            <thead class="[&_tr]:border-b">
+                                <tr class="border-b border-slate-200 transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                                    <th class="h-12 px-4 text-left align-middle font-bold text-slate-900 w-[40%]">Stage</th>
+                                    <th class="h-12 px-4 align-middle font-bold text-right text-slate-900 no-print">Perc.</th>
+                                    <th class="h-12 px-4 align-middle font-bold text-right text-slate-900 no-print">Gross</th>
+                                    <th class="h-12 px-4 align-middle font-bold text-right text-slate-900 no-print">Disc.</th>
+                                    <th class="h-12 px-4 align-middle font-bold text-right text-slate-900">Net Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stageTableBody" class="[&_tr:last-child]:border-0">
+                                <!-- Rows injected via JS -->
+                            </tbody>
+                            <tfoot class="bg-primary/5 border-t-2 border-primary font-medium text-primary">
+                                <tr>
+                                    <td colspan="4" class="p-4 align-middle font-bold text-base text-primary no-print">Total Professional Fee</td>
+                                    <td colspan="2" class="p-4 align-middle font-bold text-base text-primary hidden print:table-cell">Total Professional Fee</td>
+                                    <td class="p-4 align-middle text-right font-bold text-base text-primary font-mono" id="tableTotalFee">R 0.00</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm text-slate-600">
+                    <p class="font-bold mb-1 text-slate-900">Note on Tariffs</p>
+                    <p>This fee proposal is calculated in accordance with the SACAP 2024/2025 Board Notice. 
+                       Base Fee = Primary Fee + Secondary Fee.
+                       Fees are determined using the <strong id="noteComplexity">Medium Complexity</strong> tariff table for <strong id="noteBuildingType">Residential</strong> buildings.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="bg-white border-t border-slate-100 text-slate-400 p-6 text-xs flex justify-between items-center mt-auto">
+                <p>Arch Imara Consulting CC</p>
+                <p>Where Vision Finds Structure</p>
+            </div>
+        </div>
+
+        <div class="mt-6 flex justify-end gap-4 no-print">
+            <button id="btnReset" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2 gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 12"/><path d="M3 3v9h9"/></svg> Reset
+            </button>
+            <button onclick="window.print()" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2 gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Download PDF / Print
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Estimator Modal -->
+<div id="estimatorModal" class="fixed inset-0 z-50 bg-black/80 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-lg max-w-md w-full p-6 space-y-6 relative">
+        <div class="flex flex-col space-y-1.5 text-center sm:text-left">
+            <h2 class="text-lg font-semibold leading-none tracking-tight">Construction Cost Estimator</h2>
+            <p class="text-sm text-muted-foreground">Calculate estimated project value based on area and construction rate (AECOM 2024/25).</p>
+        </div>
+
+        <div class="grid gap-6 py-4">
+            <div class="space-y-2">
+                <div class="flex justify-between">
+                    <label class="text-sm font-medium leading-none">House Area (m²)</label>
+                    <span id="modalAreaDisplay" class="text-sm font-mono font-bold">200 m²</span>
+                </div>
+                <input type="number" id="modalAreaInput" value="200" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring font-mono">
+            </div>
+
+            <div class="space-y-4">
+                <div class="space-y-2">
+                    <div class="flex justify-between">
+                        <label class="text-sm font-medium leading-none">Construction Rate (R/m²)</label>
+                        <span id="modalRateDisplay" class="text-sm font-mono font-bold">R 9,300.00</span>
+                    </div>
+                    <input type="range" id="modalRateSlider" min="4500" max="25000" step="100" value="9300" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-primary">
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <label class="text-xs text-muted-foreground w-24 shrink-0">Manual Rate:</label>
+                    <input type="number" id="modalRateInput" value="9300" class="flex h-8 w-full rounded-md border border-input bg-transparent px-3 py-1 text-xs shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring font-mono">
+                </div>
+
+                <div class="bg-slate-100 p-3 rounded text-xs text-center">
+                    <span class="text-muted-foreground">Category: </span>
+                    <span id="modalCategoryDisplay" class="font-bold text-primary">Standard</span>
+                </div>
+            </div>
+
+            <div class="h-[1px] w-full bg-slate-200"></div>
+
+            <div class="flex justify-between items-center">
+                <label class="text-base font-medium">Total Estimated Cost</label>
+                <span id="modalTotalCost" class="text-xl font-bold font-mono text-primary">R 1,860,000.00</span>
+            </div>
+        </div>
+
+        <div class="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 gap-2">
+            <button id="closeModal" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2">Cancel</button>
+            <button id="applyEstimate" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2">Apply to Project</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- DATA ---
+    const WORK_STAGES = [
+        { id: "1", name: "Stage 1: Inception", percentage: 2, description: "Client requirements, site rights, budget." },
+        { id: "2", name: "Stage 2: Concept & Viability", percentage: 15, description: "Concept design, schedule, budget estimate." },
+        { id: "3", name: "Stage 3: Design Development", percentage: 20, description: "Detailed design, statutory approval." },
+        { id: "4.1", name: "Stage 4.1: Documentation", percentage: 10, description: "Construction documentation." },
+        { id: "4.2", name: "Stage 4.2: Procurement", percentage: 20, description: "Tendering and contract preparation." },
+        { id: "5", name: "Stage 5: Construction", percentage: 30, description: "Contract administration and inspection." },
+        { id: "6", name: "Stage 6: Close Out", percentage: 3, description: "Final delivery and handover." },
+    ];
+
+    const TARIFF_TABLES = {
+        "Low": [
+            { min: 1, primary: 11341.85, rate: 0.1753 },
+            { min: 200001.00, primary: 46393.33, rate: 0.1685 },
+            { min: 650001.00, primary: 122193.97, rate: 0.1243 },
+            { min: 2000001.00, primary: 289927.74, rate: 0.1083 },
+            { min: 4000001.00, primary: 506559.80, rate: 0.1055 },
+            { min: 6500001.00, primary: 770251.28, rate: 0.0916 },
+            { min: 13000001.00, primary: 1365321.64, rate: 0.0886 },
+            { min: 40000001.00, primary: 3755421.23, rate: 0.0885 },
+            { min: 130000001.00, primary: 11717437.86, rate: 0.0828 },
+            { min: 260000001.00, primary: 22475739.42, rate: 0.0808 },
+            { min: 520000001.00, primary: 43501431.14, rate: 0.0788 },
+            { min: 1040000001.00, primary: 84483711.59, rate: 0.0728 },
+        ],
+        "Medium": [
+            { min: 1, primary: 13570.07, rate: 0.2096 },
+            { min: 200001.00, primary: 55507.74, rate: 0.2016 },
+            { min: 650001.00, primary: 146200.15, rate: 0.1487 },
+            { min: 2000001.00, primary: 346886.84, rate: 0.1296 },
+            { min: 4000001.00, primary: 606078.35, rate: 0.1262 },
+            { min: 6500001.00, primary: 921574.57, rate: 0.1095 },
+            { min: 13000001.00, primary: 1633552.23, rate: 0.1060 },
+            { min: 40000001.00, primary: 4493209.93, rate: 0.1059 },
+            { min: 130000001.00, primary: 14019441.47, rate: 0.0991 },
+            { min: 260000001.00, primary: 26891315.09, rate: 0.0968 },
+            { min: 520000001.00, primary: 52047706.61, rate: 0.0943 },
+            { min: 1040000001.00, primary: 101081351.13, rate: 0.0871 },
+        ],
+        "High": [
+            { min: 1, primary: 15798.28, rate: 0.2441 },
+            { min: 200001.00, primary: 64622.16, rate: 0.2347 },
+            { min: 650001.00, primary: 170206.35, rate: 0.1731 },
+            { min: 2000001.00, primary: 403845.93, rate: 0.1509 },
+            { min: 4000001.00, primary: 705596.92, rate: 0.1469 },
+            { min: 6500001.00, primary: 1072897.87, rate: 0.1276 },
+            { min: 13000001.00, primary: 1901782.84, rate: 0.1233 },
+            { min: 40000001.00, primary: 5230998.63, rate: 0.1233 },
+            { min: 130000001.00, primary: 16321445.09, rate: 0.1152 },
+            { min: 260000001.00, primary: 31306890.75, rate: 0.1126 },
+            { min: 520000001.00, primary: 60593982.10, rate: 0.1098 },
+            { min: 1040000001.00, primary: 117678990.65, rate: 0.1016 },
+        ]
+    };
+
+    const BUILDING_TYPES = {
+        "Residential": "Medium",
+        "Commercial": "High",
+        "Industrial": "Low",
+        "Education": "High",
+        "Healthcare": "High",
+        "Public": "Medium",
+    };
+
+    const AECOM_RATES = [
+        { label: 'RDP / Very Low Cost', value: 3200 },
+        { label: 'Low Cost', value: 5500 },
+        { label: 'Economic', value: 7400 },
+        { label: 'Standard', value: 9300 },
+        { label: 'Middle Class', value: 11200 },
+        { label: 'Luxury', value: 15600 },
+        { label: 'Exclusive', value: 25000 },
+    ];
+
+    // --- STATE ---
+    let state = {
+        clientName: "",
+        projectName: "",
+        projectValue: 2500000,
+        buildingType: "Residential",
+        complexity: "Medium",
+        stageDiscounts: {}, // { id: number }
+        selectedStages: WORK_STAGES.map(s => s.id),
+        globalDiscount: 0,
+        appliedEstimation: null // { area, rate, category }
+    };
+
+    // --- LOGIC ---
+    function calculateBaseFee(costOfWorks, complexity) {
+        const brackets = TARIFF_TABLES[complexity];
+        let selectedBracket = brackets[0];
+        
+        for (let i = 0; i < brackets.length; i++) {
+            if (costOfWorks >= brackets[i].min) {
+                selectedBracket = brackets[i];
+            } else {
+                break;
+            }
+        }
+
+        const primaryFee = selectedBracket.primary;
+        const balance = costOfWorks - selectedBracket.min;
+        const secondaryFee = balance * selectedBracket.rate;
+        const totalBaseFee = primaryFee + secondaryFee;
+
+        return {
+            primaryFee,
+            secondaryFee,
+            totalBaseFee,
+            bracketMin: selectedBracket.min,
+            bracketRate: selectedBracket.rate
+        };
+    }
+
+    function formatCurrency(val) {
+        return new Intl.NumberFormat('en-ZA', { 
+            style: 'currency', 
+            currency: 'ZAR',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2 
+        }).format(val);
+    }
+
+    function formatPercent(val) {
+        return new Intl.NumberFormat('en-ZA', {
+            style: 'percent',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 5
+        }).format(val);
+    }
+
+    function getAecomCategory(rate) {
+        const closest = AECOM_RATES.reduce((prev, curr) => 
+          Math.abs(curr.value - rate) < Math.abs(prev.value - rate) ? curr : prev
+        );
+        const isExact = Math.abs(closest.value - rate) < 100;
+        return `${closest.label} ${!isExact ? '(approx)' : ''}`;
+    }
+
+    // --- RENDER & UPDATE ---
+    function updateUI() {
+        // Inputs
+        document.getElementById('clientName').value = state.clientName;
+        document.getElementById('projectName').value = state.projectName;
+        document.getElementById('projectValue').value = state.projectValue;
+        document.getElementById('buildingType').value = state.buildingType;
+        document.getElementById('complexityBadge').innerText = state.complexity;
+        
+        // Complexity Buttons
+        ['Low', 'Medium', 'High'].forEach(c => {
+            const btn = document.getElementById(`btn${c}`);
+            if (state.complexity === c) {
+                btn.className = "inline-flex items-center justify-center whitespace-nowrap rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-8 px-3";
+            } else {
+                btn.className = "inline-flex items-center justify-center whitespace-nowrap rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-8 px-3";
+            }
+        });
+
+        document.getElementById('complexityBadge').className = `text-xs px-2 py-1 rounded-full font-medium ${
+            state.complexity === 'Low' ? 'bg-green-100 text-green-700' : 
+            state.complexity === 'Medium' ? 'bg-blue-100 text-blue-700' : 
+            'bg-red-100 text-red-700'
+        }`;
+
+        // Global Discount
+        document.getElementById('globalDiscountSlider').value = state.globalDiscount;
+        document.getElementById('globalDiscountValue').innerText = `${state.globalDiscount}%`;
+
+        // Stages
+        const stagesContainer = document.getElementById('stagesContainer');
+        stagesContainer.innerHTML = '';
+        
+        WORK_STAGES.forEach(stage => {
+            const isSelected = state.selectedStages.includes(stage.id);
+            const discount = state.stageDiscounts[stage.id] || 0;
+            
+            const div = document.createElement('div');
+            div.className = "py-4 hover:bg-muted/50 px-2 -mx-2 rounded transition-colors border-b border-border last:border-0";
+            div.innerHTML = `
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="toggleStage('${stage.id}')" role="checkbox" aria-checked="${isSelected}" class="peer h-4 w-4 shrink-0 rounded-sm border border-primary shadow focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${isSelected ? 'bg-primary text-primary-foreground' : ''}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 ${isSelected ? 'block' : 'hidden'}"><polyline points="20 6 9 17 4 12"/></svg>
+                        </button>
+                        <div class="space-y-0.5">
+                            <label onclick="toggleStage('${stage.id}')" class="text-sm font-medium cursor-pointer">${stage.name}</label>
+                            <p class="text-[10px] text-muted-foreground">${stage.description}</p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-mono font-medium text-muted-foreground">${stage.percentage}%</span>
+                </div>
+                ${isSelected ? `
+                <div class="pl-8 pr-2 pt-1 space-y-1">
+                    <div class="flex justify-between text-[10px] text-muted-foreground uppercase tracking-wider font-bold">
+                        <span>Discount</span>
+                        <span>${discount}%</span>
+                    </div>
+                    <input type="range" min="0" max="100" step="0.5" value="${discount}" oninput="updateStageDiscount('${stage.id}', this.value)" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-primary">
+                </div>` : ''}
+            `;
+            stagesContainer.appendChild(div);
+        });
+
+        // --- CALCULATIONS ---
+        const feeData = calculateBaseFee(state.projectValue, state.complexity);
+        const adjustedFee = feeData.totalBaseFee;
+
+        const stageBreakdown = WORK_STAGES.map(stage => {
+            const isSelected = state.selectedStages.includes(stage.id);
+            const baseValue = isSelected ? adjustedFee * (stage.percentage / 100) : 0;
+            const discountPercent = state.stageDiscounts[stage.id] || 0;
+            const discountAmount = baseValue * (discountPercent / 100);
+            const finalValue = baseValue - discountAmount;
+
+            return {
+                ...stage,
+                baseValue,
+                discountPercent,
+                discountAmount,
+                value: finalValue,
+                isSelected
+            };
+        });
+
+        const totalFee = stageBreakdown.reduce((acc, curr) => acc + curr.value, 0);
+        const totalDiscountAmount = stageBreakdown.reduce((acc, curr) => acc + curr.discountAmount, 0);
+        const totalGrossFee = stageBreakdown.reduce((acc, curr) => acc + curr.baseValue, 0);
+        const effectiveDiscountPercent = totalGrossFee > 0 ? (totalDiscountAmount / totalGrossFee) * 100 : 0;
+
+        // --- UPDATE PREVIEW ---
+        document.getElementById('currentDate').innerText = new Date().toLocaleDateString();
+        document.getElementById('displayClientName').innerText = state.clientName || "Client Name";
+        document.getElementById('displayProjectName').innerText = state.projectName || "New Project";
+        document.getElementById('displayProjectValue').innerText = formatCurrency(state.projectValue);
+        
+        // Fee Calc Section
+        document.getElementById('calcProjectValue').innerText = formatCurrency(state.projectValue);
+        document.getElementById('calcBracketBase').innerText = formatCurrency(feeData.bracketMin);
+        document.getElementById('calcPrimaryFee').innerText = formatCurrency(feeData.primaryFee);
+        document.getElementById('calcSecondaryRate').innerText = formatPercent(feeData.bracketRate);
+        document.getElementById('calcSecondaryFee').innerText = formatCurrency(feeData.secondaryFee);
+        document.getElementById('calcTotalBaseFee').innerText = formatCurrency(feeData.totalBaseFee);
+        document.getElementById('calcComplexity').innerText = state.complexity;
+        document.getElementById('calcDiscountAmount').innerText = formatCurrency(totalDiscountAmount);
+        document.getElementById('calcDiscountPercent').innerText = `-${formatPercent(effectiveDiscountPercent / 100)}`;
+
+        // Note Section
+        document.getElementById('noteComplexity').innerText = `${state.complexity} Complexity`;
+        document.getElementById('noteBuildingType').innerText = state.buildingType;
+
+        // Estimator Section
+        const estSection = document.getElementById('estimateSection');
+        if (state.appliedEstimation) {
+            estSection.classList.remove('hidden');
+            document.getElementById('estDisplayArea').innerText = state.appliedEstimation.area;
+            document.getElementById('estDisplayRate').innerText = formatCurrency(state.appliedEstimation.rate);
+            document.getElementById('estDisplayCategory').innerText = state.appliedEstimation.category;
+            document.getElementById('estDisplayTotal').innerText = formatCurrency(state.appliedEstimation.area * state.appliedEstimation.rate);
+        } else {
+            estSection.classList.add('hidden');
+        }
+
+        // Table
+        const tbody = document.getElementById('stageTableBody');
+        tbody.innerHTML = '';
+        stageBreakdown.forEach(stage => {
+            const row = document.createElement('tr');
+            row.className = `border-b border-slate-100 transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted ${!stage.isSelected ? "opacity-40 grayscale" : ""}`;
+            row.innerHTML = `
+                <td class="p-4 align-middle font-medium">
+                    ${stage.name}
+                    ${!stage.isSelected ? '<span class="ml-2 text-xs text-red-500 font-normal">(Excluded)</span>' : ''}
+                </td>
+                <td class="p-4 align-middle text-right text-slate-500 font-mono no-print">${stage.percentage}%</td>
+                <td class="p-4 align-middle text-right text-slate-500 font-mono text-xs no-print">
+                    ${stage.isSelected ? formatCurrency(stage.baseValue) : "-"}
+                </td>
+                <td class="p-4 align-middle text-right text-red-500 font-mono text-xs no-print">
+                     ${stage.isSelected && stage.discountPercent > 0 ? `-${stage.discountPercent}%` : "-"}
+                </td>
+                <td class="p-4 align-middle text-right font-mono font-medium">
+                    ${stage.isSelected ? formatCurrency(stage.value) : "-"}
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+        document.getElementById('tableTotalFee').innerText = formatCurrency(totalFee);
+    }
+
+    // --- EVENT LISTENERS ---
+    document.getElementById('clientName').addEventListener('input', (e) => { state.clientName = e.target.value; updateUI(); });
+    document.getElementById('projectName').addEventListener('input', (e) => { state.projectName = e.target.value; updateUI(); });
+    document.getElementById('projectValue').addEventListener('input', (e) => { state.projectValue = parseFloat(e.target.value) || 0; updateUI(); });
+    document.getElementById('buildingType').addEventListener('change', (e) => { 
+        state.buildingType = e.target.value; 
+        state.complexity = BUILDING_TYPES[state.buildingType];
+        updateUI(); 
+    });
+    
+    document.getElementById('globalDiscountSlider').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        state.globalDiscount = val;
+        // Apply to all stages
+        WORK_STAGES.forEach(s => state.stageDiscounts[s.id] = val);
+        updateUI();
+    });
+
+    function setComplexity(c) {
+        state.complexity = c;
+        updateUI();
+    }
+
+    function toggleStage(id) {
+        if (state.selectedStages.includes(id)) {
+            state.selectedStages = state.selectedStages.filter(s => s !== id);
+        } else {
+            state.selectedStages.push(id);
+        }
+        updateUI();
+    }
+
+    function updateStageDiscount(id, val) {
+        state.stageDiscounts[id] = parseFloat(val);
+        updateUI();
+    }
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+        state.clientName = "";
+        state.projectName = "";
+        state.projectValue = 2500000;
+        state.stageDiscounts = {};
+        state.globalDiscount = 0;
+        state.appliedEstimation = null;
+        WORK_STAGES.forEach(s => state.selectedStages.push(s.id)); // Reset stages? Usually all selected.
+        state.selectedStages = WORK_STAGES.map(s => s.id);
+        updateUI();
+    });
+
+    // --- ESTIMATOR MODAL LOGIC ---
+    const modal = document.getElementById('estimatorModal');
+    let estArea = 200;
+    let estRate = 9300;
+
+    document.getElementById('openEstimator').addEventListener('click', () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        updateEstimatorUI();
+    });
+
+    document.getElementById('closeModal').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    });
+
+    document.getElementById('modalAreaInput').addEventListener('input', (e) => {
+        estArea = parseFloat(e.target.value) || 0;
+        updateEstimatorUI();
+    });
+
+    document.getElementById('modalRateSlider').addEventListener('input', (e) => {
+        estRate = parseFloat(e.target.value);
+        updateEstimatorUI();
+    });
+
+    document.getElementById('modalRateInput').addEventListener('input', (e) => {
+        estRate = parseFloat(e.target.value) || 0;
+        updateEstimatorUI();
+    });
+
+    document.getElementById('applyEstimate').addEventListener('click', () => {
+        state.projectValue = parseFloat((estArea * estRate).toFixed(2));
+        state.appliedEstimation = {
+            area: estArea,
+            rate: estRate,
+            category: getAecomCategory(estRate)
+        };
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        updateUI();
+    });
+
+    function updateEstimatorUI() {
+        document.getElementById('modalAreaDisplay').innerText = `${estArea} m²`;
+        document.getElementById('modalRateDisplay').innerText = formatCurrency(estRate);
+        document.getElementById('modalRateSlider').value = estRate;
+        document.getElementById('modalRateInput').value = estRate;
+        document.getElementById('modalCategoryDisplay').innerText = getAecomCategory(estRate);
+        document.getElementById('modalTotalCost').innerText = formatCurrency(estArea * estRate);
+    }
+
+    // Initial Render
+    updateUI();
+
+</script>
+
+</body>
+</html>
