@@ -62,6 +62,8 @@ export default function ProposalGenerator() {
   const [estArea, setEstArea] = useState<number>(200);
   const [estRate, setEstRate] = useState<number>(9300);
   const [estOpen, setEstOpen] = useState(false);
+  
+  const [appliedEstimation, setAppliedEstimation] = useState<{area: number, rate: number, category: string} | null>(null);
 
   const AECOM_RATES = [
     { label: 'RDP / Very Low Cost', value: 3200 },
@@ -85,6 +87,11 @@ export default function ProposalGenerator() {
 
   const applyEstimation = () => {
     setProjectValue(estTotal.toFixed(2));
+    setAppliedEstimation({
+      area: estArea,
+      rate: estRate,
+      category: getAecomCategory(estRate)
+    });
     setEstOpen(false);
   };
 
@@ -476,6 +483,39 @@ export default function ProposalGenerator() {
 
             {/* Content */}
             <div className="p-8 flex-grow">
+              
+              {appliedEstimation && (
+                <div className="mb-8">
+                  <h3 className="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2 flex items-center gap-2">
+                    <div className="w-2 h-2 bg-primary rounded-full"></div>
+                    Construction Cost Estimate
+                  </h3>
+                  <div className="grid grid-cols-1 gap-6">
+                    <div className="bg-white p-4 rounded-md border border-slate-200 shadow-sm">
+                       <div className="grid grid-cols-2 gap-2 text-sm mb-2">
+                          <div className="text-slate-500">House Area</div>
+                          <div className="text-right font-mono">{appliedEstimation.area} m²</div>
+                       </div>
+                       <div className="grid grid-cols-2 gap-2 text-sm mb-2">
+                          <div className="text-slate-500">Rate per m²</div>
+                          <div className="text-right font-mono">{formatCurrency(appliedEstimation.rate)}</div>
+                       </div>
+                       <div className="grid grid-cols-2 gap-2 text-sm mb-2">
+                          <div className="text-slate-500">AECOM Category</div>
+                          <div className="text-right font-medium text-slate-900">{appliedEstimation.category}</div>
+                       </div>
+                       <Separator className="my-2"/>
+                       <div className="grid grid-cols-2 gap-2 text-sm font-bold">
+                          <div className="text-slate-900">Estimated Value</div>
+                          <div className="text-right font-mono text-primary">
+                            {formatCurrency(appliedEstimation.area * appliedEstimation.rate)}
+                          </div>
+                       </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="mb-8">
                 <h3 className="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2 flex items-center gap-2">
                   <div className="w-2 h-2 bg-primary rounded-full"></div>
@@ -604,6 +644,7 @@ export default function ProposalGenerator() {
                setClientName(""); setProjectName(""); setProjectValue("2500000");
                setStageDiscounts({});
                setGlobalDiscount(0);
+               setAppliedEstimation(null);
             }}>
               <RotateCcw size={16} /> Reset
             </Button>
