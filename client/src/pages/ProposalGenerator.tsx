@@ -424,7 +424,7 @@ export default function ProposalGenerator() {
                   <TableHeader>
                     <TableRow className="hover:bg-transparent border-slate-200">
                       <TableHead className="text-slate-900 font-bold w-[40%]">Stage</TableHead>
-                      <TableHead className="text-right text-slate-900 font-bold">Perc.</TableHead>
+                      <TableHead className="text-right text-slate-900 font-bold print:hidden">Perc.</TableHead>
                       <TableHead className="text-right text-slate-900 font-bold print:hidden">Gross</TableHead>
                       <TableHead className="text-right text-slate-900 font-bold print:hidden">Disc.</TableHead>
                       <TableHead className="text-right text-slate-900 font-bold">Net Amount</TableHead>
@@ -437,7 +437,7 @@ export default function ProposalGenerator() {
                           {stage.name}
                           {!stage.isSelected && <span className="ml-2 text-xs text-red-500 font-normal">(Excluded)</span>}
                         </TableCell>
-                        <TableCell className="text-right text-slate-500 font-mono">{stage.percentage}%</TableCell>
+                        <TableCell className="text-right text-slate-500 font-mono print:hidden">{stage.percentage}%</TableCell>
                         <TableCell className="text-right text-slate-500 font-mono text-xs print:hidden">
                           {stage.isSelected ? formatCurrency(stage.baseValue) : "-"}
                         </TableCell>
@@ -453,8 +453,8 @@ export default function ProposalGenerator() {
                   <TableFooter className="bg-primary/5 border-t-2 border-primary">
                     <TableRow className="hover:bg-transparent">
                       <TableCell colSpan={4} className="font-bold text-base text-primary print:hidden">Total Professional Fee</TableCell>
-                      {/* Adjust colSpan for print view since columns 3 & 4 are hidden */}
-                      <TableCell colSpan={2} className="hidden print:table-cell font-bold text-base text-primary">Total Professional Fee</TableCell>
+                      {/* Adjust colSpan for print view since columns 2, 3 & 4 are hidden */}
+                      <TableCell colSpan={1} className="hidden print:table-cell font-bold text-base text-primary">Total Professional Fee</TableCell>
                       <TableCell className="text-right font-bold text-base text-primary font-mono">
                         {formatCurrency(calculations.totalFee)}
                       </TableCell>
