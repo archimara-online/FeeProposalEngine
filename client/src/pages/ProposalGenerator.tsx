@@ -13,6 +13,15 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter,
+  DialogTrigger 
+} from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { 
   Table, 
@@ -48,6 +57,36 @@ export default function ProposalGenerator() {
   const [globalDiscount, setGlobalDiscount] = useState<number>(0);
   
   const [selectedStages, setSelectedStages] = useState<string[]>(WORK_STAGES.map(s => s.id));
+
+  // --- Estimator State ---
+  const [estArea, setEstArea] = useState<number>(200);
+  const [estRate, setEstRate] = useState<number>(9300);
+  const [estOpen, setEstOpen] = useState(false);
+
+  const AECOM_RATES = [
+    { label: 'RDP / Very Low Cost', value: 3200 },
+    { label: 'Low Cost', value: 5500 },
+    { label: 'Economic', value: 7400 },
+    { label: 'Standard', value: 9300 },
+    { label: 'Middle Class', value: 11200 },
+    { label: 'Luxury', value: 15600 },
+    { label: 'Exclusive', value: 25000 },
+  ];
+
+  const getAecomCategory = (rate: number) => {
+    const closest = AECOM_RATES.reduce((prev, curr) => 
+      Math.abs(curr.value - rate) < Math.abs(prev.value - rate) ? curr : prev
+    );
+    const isExact = Math.abs(closest.value - rate) < 100;
+    return `${closest.label} ${!isExact ? '(approx)' : ''}`;
+  };
+
+  const estTotal = estArea * estRate;
+
+  const applyEstimation = () => {
+    setProjectValue(estTotal.toFixed(2));
+    setEstOpen(false);
+  };
 
   // Update complexity when building type changes
   useEffect(() => {
@@ -188,16 +227,97 @@ export default function ProposalGenerator() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="value">Estimated Project Value (ZAR)</Label>
-                <div className="relative">
-                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input 
-                    id="value" 
-                    type="number"
-                    step="0.01"
-                    value={projectValue}
-                    onChange={(e) => setProjectValue(e.target.value)}
-                    className="pl-9 bg-background font-mono focus:ring-primary/20 focus:border-primary"
-                  />
+                <div className="flex gap-2">
+                  <div className="relative flex-grow">
+                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                      id="value" 
+                      type="number"
+                      step="0.01"
+                      value={projectValue}
+                      onChange={(e) => setProjectValue(e.target.value)}
+                      className="pl-9 bg-background font-mono focus:ring-primary/20 focus:border-primary"
+                    />
+                  </div>
+                  
+                  <Dialog open={estOpen} onOpenChange={setEstOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" size="icon" title="Construction Cost Estimator">
+                        <Calculator size={18} />
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-md">
+                      <DialogHeader>
+                        <DialogTitle>Construction Cost Estimator</DialogTitle>
+                        <DialogDescription>
+                          Calculate estimated project value based on area and construction rate (AECOM 2024/25).
+                        </DialogDescription>
+                      </DialogHeader>
+                      
+                      <div className="grid gap-6 py-4">
+                        <div className="space-y-2">
+                          <div className="flex justify-between">
+                            <Label htmlFor="est-area">House Area (m²)</Label>
+                            <span className="text-sm font-mono font-bold">{estArea} m²</span>
+                          </div>
+                          <Input
+                            id="est-area"
+                            type="number"
+                            value={estArea}
+                            onChange={(e) => setEstArea(Number(e.target.value))}
+                            className="font-mono"
+                          />
+                        </div>
+
+                        <div className="space-y-4">
+                           <div className="space-y-2">
+                             <div className="flex justify-between">
+                               <Label htmlFor="est-rate">Construction Rate (R/m²)</Label>
+                               <span className="text-sm font-mono font-bold">R {estRate.toLocaleString()}</span>
+                             </div>
+                             <Slider
+                                value={[estRate]}
+                                onValueChange={(v) => setEstRate(v[0])}
+                                min={4500}
+                                max={25000}
+                                step={100}
+                                className="py-2"
+                              />
+                           </div>
+                           
+                           <div className="flex items-center gap-2">
+                             <Label htmlFor="est-rate-manual" className="text-xs text-muted-foreground w-24 shrink-0">Manual Rate:</Label>
+                             <Input
+                                id="est-rate-manual"
+                                type="number"
+                                value={estRate}
+                                onChange={(e) => setEstRate(Number(e.target.value))}
+                                className="h-8 font-mono text-xs"
+                              />
+                           </div>
+
+                           <div className="bg-muted/50 p-3 rounded text-xs text-center">
+                             <span className="text-muted-foreground">Category: </span>
+                             <span className="font-bold text-primary">{getAecomCategory(estRate)}</span>
+                           </div>
+                        </div>
+
+                        <Separator />
+
+                        <div className="flex justify-between items-center">
+                          <Label className="text-base">Total Estimated Cost</Label>
+                          <span className="text-xl font-bold font-mono text-primary">
+                            {formatCurrency(estTotal)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <DialogFooter>
+                        <Button variant="outline" onClick={() => setEstOpen(false)}>Cancel</Button>
+                        <Button onClick={applyEstimation}>Apply to Project</Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
                 </div>
                 <p className="text-[10px] text-muted-foreground">Enter exact value (e.g. 2500123.45) for precise calculation.</p>
               </div>
