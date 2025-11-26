@@ -511,6 +511,12 @@ export default function ProposalGenerator() {
                             {formatCurrency(appliedEstimation.area * appliedEstimation.rate)}
                           </div>
                        </div>
+                       
+                       <div className="mt-4 text-[10px] text-slate-500 italic border-t border-slate-100 pt-2 text-justify">
+                         <p className="mb-1">High-level, order-of-magnitude cost estimate for preliminary budgeting and professional fee calculation only.</p>
+                         <p className="mb-1">Actual construction costs will vary depending on design development, materials, finishes, specifications, procurement strategy, market conditions, site conditions, and statutory requirements.</p>
+                         <p>This is not a detailed Bill of Quantities and must be verified by a professional Quantity Surveyor once design information becomes available.</p>
+                       </div>
                     </div>
                   </div>
                 </div>
