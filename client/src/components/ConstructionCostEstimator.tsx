@@ -60,8 +60,8 @@ export const BUILDING_COST_DATA: Record<CostBuildingType, BuildingTypeData> = {
     minRate: 5000,
     maxRate: 25000,
     categories: [
-      { name: "Basic/Economy Housing", minRate: 5000, maxRate: 10000, description: "Simple finishes, basic amenities" },
-      { name: "Standard Residential", minRate: 10000, maxRate: 14000, description: "Average finishes, standard fittings" },
+      { name: "Basic/Economy Housing", minRate: 5000, maxRate: 9000, description: "Simple finishes, basic amenities" },
+      { name: "Standard Residential", minRate: 9000, maxRate: 14000, description: "Average finishes, standard fittings" },
       { name: "Good Quality Residential", minRate: 14000, maxRate: 18000, description: "Above average finishes, quality fittings" },
       { name: "High Quality Residential", minRate: 18000, maxRate: 22000, description: "Premium finishes, luxury features" },
       { name: "Luxury/Premium Residential", minRate: 22000, maxRate: 25000, description: "Top-tier finishes, bespoke design" }
