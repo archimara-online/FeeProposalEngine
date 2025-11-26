@@ -232,6 +232,30 @@ export default function ProposalGenerator() {
                   className="bg-background focus:ring-primary/20 focus:border-primary"
                 />
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-none shadow-lg bg-card/50 backdrop-blur-sm ring-1 ring-border/50">
+            <CardHeader>
+              <CardTitle className="text-lg font-medium flex items-center gap-2">
+                <Building2 size={18} className="text-primary" /> Parameters
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label>Building Type</Label>
+                <Select value={buildingType} onValueChange={(v) => setBuildingType(v as BuildingType)}>
+                  <SelectTrigger className="bg-background focus:ring-primary/20 focus:border-primary">
+                    <SelectValue placeholder="Select type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.keys(BUILDING_TYPES).map(t => (
+                      <SelectItem key={t} value={t}>{t}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="value">Estimated Project Value (ZAR)</Label>
                 <div className="flex gap-2">
@@ -327,29 +351,6 @@ export default function ProposalGenerator() {
                   </Dialog>
                 </div>
                 <p className="text-[10px] text-muted-foreground">Enter exact value (e.g. 2500123.45) for precise calculation.</p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-none shadow-lg bg-card/50 backdrop-blur-sm ring-1 ring-border/50">
-            <CardHeader>
-              <CardTitle className="text-lg font-medium flex items-center gap-2">
-                <Building2 size={18} className="text-primary" /> Parameters
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-2">
-                <Label>Building Type</Label>
-                <Select value={buildingType} onValueChange={(v) => setBuildingType(v as BuildingType)}>
-                  <SelectTrigger className="bg-background focus:ring-primary/20 focus:border-primary">
-                    <SelectValue placeholder="Select type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.keys(BUILDING_TYPES).map(t => (
-                      <SelectItem key={t} value={t}>{t}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </div>
 
               <div className="space-y-3">
