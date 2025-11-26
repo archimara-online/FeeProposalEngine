@@ -39,9 +39,17 @@ import {
   type Complexity,
   type BuildingType
 } from "@/lib/tariff-data";
-import { Calculator, Building2, Briefcase, Download, RotateCcw, DollarSign, Percent } from "lucide-react";
+import { 
+  Calculator, 
+  Building2, 
+  Briefcase, 
+  Download, 
+  RotateCcw, 
+  DollarSign, 
+  Percent 
+} from "lucide-react";
 import logoImage from "@assets/Archimara A4 Splash_1763669362793.png";
-import { ConstructionCostEstimator } from "@/components/ConstructionCostEstimator";
+import { ConstructionCostEstimator, type CostBuildingType } from "@/components/ConstructionCostEstimator";
 
 export default function ProposalGenerator() {
   // --- State ---
@@ -271,6 +279,7 @@ export default function ProposalGenerator() {
                           onApply={applyEstimation} 
                           onClose={() => setEstOpen(false)}
                           initialArea={200}
+                          fixedType={buildingType as CostBuildingType}
                         />
                       </div>
                     </DialogContent>

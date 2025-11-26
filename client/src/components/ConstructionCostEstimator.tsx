@@ -131,17 +131,20 @@ interface ConstructionCostEstimatorProps {
   onApply: (data: { area: number; rate: number; total: number; category: string; buildingType: string }) => void;
   onClose: () => void;
   initialArea?: number;
+  fixedType?: CostBuildingType;
 }
 
 // --- Main Component ---
 
-export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200 }: ConstructionCostEstimatorProps) {
+export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200, fixedType }: ConstructionCostEstimatorProps) {
   // Step 1: Building Type
   // Step 2: Category Selection & Rate Refinement
   // Step 3: Area & Calculation
-  const [step, setStep] = useState<1 | 2 | 3>(1);
   
-  const [selectedType, setSelectedType] = useState<CostBuildingType>("Residential");
+  // If fixedType is provided, start at step 2 and set selectedType
+  const [step, setStep] = useState<1 | 2 | 3>(fixedType ? 2 : 1);
+  
+  const [selectedType, setSelectedType] = useState<CostBuildingType>(fixedType || "Residential");
   const [selectedCategory, setSelectedCategory] = useState<CostCategory | null>(null);
   
   const [area, setArea] = useState<number>(initialArea);
@@ -154,6 +157,15 @@ export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200 
       setRate(midRate);
     }
   }, [selectedCategory]);
+
+  // If fixedType changes prop, update internal state
+  useEffect(() => {
+    if (fixedType) {
+      setSelectedType(fixedType);
+      setStep(2);
+      setSelectedCategory(null);
+    }
+  }, [fixedType]);
 
   // Handlers
   const handleTypeSelect = (type: CostBuildingType) => {
@@ -168,12 +180,20 @@ export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200 
   };
 
   const handleBack = () => {
+    // If we have a fixedType, we can't go back to Step 1 (Type Selection)
+    if (fixedType && step === 2) return;
+    
     if (step > 1) setStep((s) => (s - 1) as 1 | 2 | 3);
   };
   
   const handleReset = () => {
-    setStep(1);
-    setSelectedType("Residential");
+    if (fixedType) {
+      setStep(2);
+      setSelectedType(fixedType);
+    } else {
+      setStep(1);
+      setSelectedType("Residential");
+    }
     setSelectedCategory(null);
     setArea(initialArea);
     setRate(9000);
@@ -354,7 +374,8 @@ export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200 
       {/* Header with Back/Reset */}
       <div className="flex items-center justify-between mb-4 pb-4 border-b sticky top-0 bg-background z-10">
         <div className="flex items-center gap-2">
-          {step > 1 ? (
+          {/* Show Back button if step > 1 AND not (fixedType AND step == 2) */}
+          {step > 1 && !(fixedType && step === 2) ? (
              <Button variant="ghost" size="icon" onClick={handleBack} className="h-8 w-8 -ml-2">
                <ArrowLeft size={16} />
              </Button>
