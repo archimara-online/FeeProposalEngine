@@ -7,7 +7,7 @@ import {
   Building2,
   RotateCcw
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -137,53 +137,52 @@ interface ConstructionCostEstimatorProps {
 // --- Main Component ---
 
 export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200, fixedType }: ConstructionCostEstimatorProps) {
-  // Step 1: Building Type
-  // Step 2: Category Selection & Rate Refinement
-  // Step 3: Area & Calculation
+  // Step 1: Building Type (Only if not fixedType)
+  // Step 2: Estimation (Area, Rate Slider, Dynamic Category)
   
-  // If fixedType is provided, start at step 2 and set selectedType
-  const [step, setStep] = useState<1 | 2 | 3>(fixedType ? 2 : 1);
+  const [step, setStep] = useState<1 | 2>(fixedType ? 2 : 1);
   
   const [selectedType, setSelectedType] = useState<CostBuildingType>(fixedType || "Residential");
-  const [selectedCategory, setSelectedCategory] = useState<CostCategory | null>(null);
-  
   const [area, setArea] = useState<number>(initialArea);
-  const [rate, setRate] = useState<number>(9000);
   
-  // When category changes, set the rate to the middle of that category's range
-  useEffect(() => {
-    if (selectedCategory) {
-      const midRate = Math.round((selectedCategory.minRate + selectedCategory.maxRate) / 2);
-      setRate(midRate);
-    }
-  }, [selectedCategory]);
+  // Rate initialized to average of min/max
+  const initialRate = Math.round((BUILDING_COST_DATA[fixedType || "Residential"].minRate + BUILDING_COST_DATA[fixedType || "Residential"].maxRate) / 2);
+  const [rate, setRate] = useState<number>(initialRate);
+
+  // Derived state: Find category that matches current rate
+  const currentCategory = useMemo(() => {
+    const data = BUILDING_COST_DATA[selectedType];
+    // Find category where rate is within [minRate, maxRate]
+    // Or the closest one if somehow out of bounds (though slider constraints prevent this mostly)
+    return data.categories.find(cat => rate >= cat.minRate && rate <= cat.maxRate) || 
+           data.categories[data.categories.length - 1]; // Fallback
+  }, [selectedType, rate]);
 
   // If fixedType changes prop, update internal state
   useEffect(() => {
     if (fixedType) {
       setSelectedType(fixedType);
       setStep(2);
-      setSelectedCategory(null);
+      // Update rate to match new type range if current rate is out of bounds
+      const newTypeData = BUILDING_COST_DATA[fixedType];
+      if (rate < newTypeData.minRate || rate > newTypeData.maxRate) {
+        setRate(Math.round((newTypeData.minRate + newTypeData.maxRate) / 2));
+      }
     }
   }, [fixedType]);
 
   // Handlers
   const handleTypeSelect = (type: CostBuildingType) => {
     setSelectedType(type);
-    setSelectedCategory(null); // Reset category
+    // Set rate to average of new type
+    const data = BUILDING_COST_DATA[type];
+    setRate(Math.round((data.minRate + data.maxRate) / 2));
     setStep(2);
   };
 
-  const handleCategorySelect = (category: CostCategory) => {
-    setSelectedCategory(category);
-    setStep(3);
-  };
-
   const handleBack = () => {
-    // If we have a fixedType, we can't go back to Step 1 (Type Selection)
     if (fixedType && step === 2) return;
-    
-    if (step > 1) setStep((s) => (s - 1) as 1 | 2 | 3);
+    if (step > 1) setStep((s) => (s - 1) as 1 | 2);
   };
   
   const handleReset = () => {
@@ -194,19 +193,20 @@ export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200,
       setStep(1);
       setSelectedType("Residential");
     }
-    setSelectedCategory(null);
     setArea(initialArea);
-    setRate(9000);
+    const type = fixedType || "Residential";
+    const data = BUILDING_COST_DATA[type];
+    setRate(Math.round((data.minRate + data.maxRate) / 2));
   };
 
   const handleApply = () => {
-    if (!selectedCategory) return;
+    if (!currentCategory) return;
     
     onApply({
       area,
       rate,
       total: area * rate,
-      category: selectedCategory.name,
+      category: currentCategory.name,
       buildingType: BUILDING_COST_DATA[selectedType].label
     });
   };
@@ -255,45 +255,6 @@ export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200,
     const data = BUILDING_COST_DATA[selectedType];
     
     return (
-      <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-        <div className="text-center mb-6">
-          <h3 className="text-lg font-medium text-slate-900">Select Quality / Category</h3>
-          <p className="text-sm text-muted-foreground">Select the quality level for {data.label}.</p>
-        </div>
-
-        <div className="space-y-2">
-          {data.categories.map((cat, idx) => (
-            <div 
-              key={idx}
-              onClick={() => handleCategorySelect(cat)}
-              className={`
-                relative p-4 rounded-lg border cursor-pointer transition-all group hover:shadow-md
-                ${selectedCategory?.name === cat.name 
-                  ? "border-primary bg-primary/5 ring-1 ring-primary/20" 
-                  : "border-slate-200 bg-white hover:border-primary/50"}
-              `}
-            >
-              <div className="flex justify-between items-center mb-1">
-                <span className="font-semibold text-slate-900">{cat.name}</span>
-                <span className="font-mono text-sm font-bold text-primary">
-                  {formatCurrency(cat.minRate)} - {formatCurrency(cat.maxRate)}
-                </span>
-              </div>
-              <div className="flex justify-between items-end">
-                 <p className="text-xs text-muted-foreground">{cat.description}</p>
-                 <ChevronRight size={16} className="text-slate-300 group-hover:text-primary transition-colors" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  };
-
-  const renderStep3 = () => {
-    if (!selectedCategory) return null;
-
-    return (
       <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
         <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm">
            <div className="flex justify-between mb-1">
@@ -302,11 +263,12 @@ export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200,
            </div>
            <div className="flex justify-between">
              <span className="text-muted-foreground">Category:</span>
-             <span className="font-medium">{selectedCategory.name}</span>
+             <span className="font-medium text-primary">{currentCategory?.name}</span>
            </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-6">
+          {/* Area Input */}
           <div className="space-y-2">
             <div className="flex justify-between">
               <Label htmlFor="est-area">Total Building Area (m²)</Label>
@@ -321,7 +283,8 @@ export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200,
             />
           </div>
 
-          <div className="space-y-2">
+          {/* Rate Slider */}
+          <div className="space-y-4">
             <div className="flex justify-between items-center">
               <Label htmlFor="est-rate" className="flex items-center gap-2">
                 Construction Rate (R/m²)
@@ -332,27 +295,41 @@ export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200,
                     </TooltipTrigger>
                     <TooltipContent>
                       <p className="w-[200px] text-xs">
-                        Adjust within the range for {selectedCategory.name} based on specific finishes and complexity.
+                        Move slider to adjust rate. Category updates automatically based on range.
                       </p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
               </Label>
-              <span className="text-sm font-mono font-bold">{formatCurrency(rate)}</span>
+              <span className="text-xl font-mono font-bold text-primary">{formatCurrency(rate)}</span>
             </div>
             
             <Slider
               value={[rate]}
               onValueChange={(v) => setRate(v[0])}
-              min={selectedCategory.minRate}
-              max={selectedCategory.maxRate}
+              min={data.minRate}
+              max={data.maxRate}
               step={100}
               className="py-4"
             />
             
             <div className="flex justify-between text-[10px] text-muted-foreground font-mono">
-              <span>{formatCurrency(selectedCategory.minRate)}</span>
-              <span>{formatCurrency(selectedCategory.maxRate)}</span>
+              <span>{formatCurrency(data.minRate)}</span>
+              <span>{formatCurrency(data.maxRate)}</span>
+            </div>
+          </div>
+
+          {/* Category Indicator */}
+          <div className="space-y-2">
+            <Label className="text-xs text-muted-foreground">Current Category Range</Label>
+            <div className="p-3 bg-white border rounded-md shadow-sm">
+               <div className="flex justify-between items-center mb-1">
+                  <span className="font-semibold text-sm">{currentCategory?.name}</span>
+                  <span className="text-xs font-mono text-muted-foreground">
+                    {formatCurrency(currentCategory?.minRate || 0)} - {formatCurrency(currentCategory?.maxRate || 0)}
+                  </span>
+               </div>
+               <p className="text-xs text-muted-foreground">{currentCategory?.description}</p>
             </div>
           </div>
         </div>
@@ -383,7 +360,7 @@ export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200,
              <div className="h-8 w-2" /> // Spacer
           )}
           <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Step {step} of 3
+            Step {step} of 2
           </span>
         </div>
         
@@ -402,11 +379,10 @@ export function ConstructionCostEstimator({ onApply, onClose, initialArea = 200,
       <div className="flex-grow overflow-y-auto px-1 pb-4">
         {step === 1 && renderStep1()}
         {step === 2 && renderStep2()}
-        {step === 3 && renderStep3()}
       </div>
 
       {/* Footer Actions */}
-      {step === 3 && (
+      {step === 2 && (
         <div className="pt-4 border-t mt-auto sticky bottom-0 bg-background z-10 flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={handleApply} className="bg-primary text-primary-foreground hover:bg-primary/90">
