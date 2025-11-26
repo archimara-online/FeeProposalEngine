@@ -117,7 +117,7 @@ export default function ProposalGenerator() {
 
   const updateGlobalDiscount = (val: number) => {
     setGlobalDiscount(val);
-    // Apply global discount to all stages
+    // Apply to all stages
     const newDiscounts: Record<string, number> = {};
     WORK_STAGES.forEach(stage => {
       newDiscounts[stage.id] = val;
@@ -260,20 +260,24 @@ export default function ProposalGenerator() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-0 divide-y divide-border">
-              <div className="p-4 bg-muted/30">
-                <div className="flex justify-between text-xs font-medium mb-2 uppercase tracking-wider">
-                  <span>Global Discount (All Stages)</span>
-                  <span>{globalDiscount}%</span>
-                </div>
-                <Slider 
-                  value={[globalDiscount]} 
-                  onValueChange={(val) => updateGlobalDiscount(val[0])} 
-                  max={100} 
-                  step={0.5}
-                  className="py-2"
-                />
-                <p className="text-[10px] text-muted-foreground mt-1">Adjusting this will overwrite individual stage discounts.</p>
+              {/* Global Discount Slider */}
+              <div className="pb-6 px-2">
+                 <div className="flex justify-between items-center mb-3">
+                   <Label className="text-sm font-bold text-primary">Global Discount</Label>
+                   <span className="text-xs font-bold text-primary">{globalDiscount}%</span>
+                 </div>
+                 <Slider 
+                    value={[globalDiscount]} 
+                    onValueChange={(val) => updateGlobalDiscount(val[0])} 
+                    max={100} 
+                    step={0.5}
+                    className="py-2"
+                  />
+                  <p className="text-[10px] text-muted-foreground mt-2 italic">
+                    Adjusting this slider applies the same discount to all stages.
+                  </p>
               </div>
+            
               {WORK_STAGES.map((stage) => {
                 const isSelected = selectedStages.includes(stage.id);
                 return (
@@ -421,8 +425,8 @@ export default function ProposalGenerator() {
                     <TableRow className="hover:bg-transparent border-slate-200">
                       <TableHead className="text-slate-900 font-bold w-[40%]">Stage</TableHead>
                       <TableHead className="text-right text-slate-900 font-bold">Perc.</TableHead>
-                      <TableHead className="text-right text-slate-900 font-bold">Gross</TableHead>
-                      <TableHead className="text-right text-slate-900 font-bold">Disc.</TableHead>
+                      <TableHead className="text-right text-slate-900 font-bold print:hidden">Gross</TableHead>
+                      <TableHead className="text-right text-slate-900 font-bold print:hidden">Disc.</TableHead>
                       <TableHead className="text-right text-slate-900 font-bold">Net Amount</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -434,10 +438,10 @@ export default function ProposalGenerator() {
                           {!stage.isSelected && <span className="ml-2 text-xs text-red-500 font-normal">(Excluded)</span>}
                         </TableCell>
                         <TableCell className="text-right text-slate-500 font-mono">{stage.percentage}%</TableCell>
-                        <TableCell className="text-right text-slate-500 font-mono text-xs">
+                        <TableCell className="text-right text-slate-500 font-mono text-xs print:hidden">
                           {stage.isSelected ? formatCurrency(stage.baseValue) : "-"}
                         </TableCell>
-                        <TableCell className="text-right text-red-500 font-mono text-xs">
+                        <TableCell className="text-right text-red-500 font-mono text-xs print:hidden">
                            {stage.isSelected && stage.discountPercent > 0 ? `-${stage.discountPercent}%` : "-"}
                         </TableCell>
                         <TableCell className="text-right font-mono font-medium">
@@ -448,7 +452,9 @@ export default function ProposalGenerator() {
                   </TableBody>
                   <TableFooter className="bg-primary/5 border-t-2 border-primary">
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={4} className="font-bold text-base text-primary">Total Professional Fee</TableCell>
+                      <TableCell colSpan={4} className="font-bold text-base text-primary print:hidden">Total Professional Fee</TableCell>
+                      {/* Adjust colSpan for print view since columns 3 & 4 are hidden */}
+                      <TableCell colSpan={2} className="hidden print:table-cell font-bold text-base text-primary">Total Professional Fee</TableCell>
                       <TableCell className="text-right font-bold text-base text-primary font-mono">
                         {formatCurrency(calculations.totalFee)}
                       </TableCell>
@@ -476,7 +482,8 @@ export default function ProposalGenerator() {
           <div className="mt-6 flex justify-end gap-4">
             <Button variant="outline" className="gap-2 hover:bg-primary/5 hover:text-primary hover:border-primary/30" onClick={() => {
                setClientName(""); setProjectName(""); setProjectValue("2500000");
-               setStageDiscounts({}); setGlobalDiscount(0);
+               setStageDiscounts({});
+               setGlobalDiscount(0);
             }}>
               <RotateCcw size={16} /> Reset
             </Button>
