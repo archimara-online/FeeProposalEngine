@@ -50,6 +50,7 @@ import {
   Mail
 } from "lucide-react";
 import logoImage from "@assets/Archimara A4 Splash_1763669362793.png";
+import { ConstructionCostEstimator, type CostBuildingType, type UnitBreakdown } from "@/components/ConstructionCostEstimator";
 import { useToast } from "@/hooks/use-toast";
 
 export default function ProposalGenerator() {
