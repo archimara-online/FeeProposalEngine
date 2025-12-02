@@ -617,7 +617,7 @@ export default function ProposalGenerator() {
                 </div>
               </div>
               
-              <div className="mt-12 space-y-8">
+              <div className="hidden print:block mt-12 space-y-8">
                 {/* Terms & Conditions */}
                 <div>
                   <h3 className="font-bold text-slate-900 text-lg mb-3 border-b border-slate-200 pb-2">Terms & Conditions</h3>
