@@ -603,8 +603,12 @@ export default function ProposalGenerator() {
                       ))}
                     </TableBody>
                     <TableFooter className="bg-primary/5 border-t-2 border-primary">
-                      <TableRow>
+                      <TableRow className="no-print">
                         <TableCell colSpan={4} className="text-right font-bold text-primary">Total Net Fee (Excl. VAT)</TableCell>
+                        <TableCell className="text-right font-bold font-mono text-lg text-primary">{formatCurrency(calculations.finalFee)}</TableCell>
+                      </TableRow>
+                      <TableRow className="hidden print:table-row">
+                        <TableCell className="text-right font-bold text-primary">Total Net Fee (Excl. VAT)</TableCell>
                         <TableCell className="text-right font-bold font-mono text-lg text-primary">{formatCurrency(calculations.finalFee)}</TableCell>
                       </TableRow>
                     </TableFooter>
