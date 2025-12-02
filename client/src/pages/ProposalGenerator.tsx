@@ -46,7 +46,8 @@ import {
   Download, 
   RotateCcw, 
   DollarSign, 
-  Percent 
+  Percent,
+  Mail
 } from "lucide-react";
 import logoImage from "@assets/Archimara A4 Splash_1763669362793.png";
 import { ConstructionCostEstimator, type CostBuildingType, type UnitBreakdown } from "@/components/ConstructionCostEstimator";
@@ -699,8 +700,19 @@ export default function ProposalGenerator() {
             </div>
           </div>
 
-          {/* Download Button */}
-          <div className="mt-6 flex justify-end no-print">
+          {/* Action Buttons */}
+          <div className="mt-6 flex justify-end gap-3 no-print">
+            <Button 
+              variant="outline"
+              onClick={() => {
+                const subject = encodeURIComponent(`Fee Proposal - ${projectName || 'New Project'}`);
+                const body = encodeURIComponent(`Please find attached the fee proposal for ${projectName || 'the project'}.\n\nRegards,`);
+                window.location.href = `mailto:?subject=${subject}&body=${body}`;
+              }} 
+              className="border-slate-900 text-slate-900 hover:bg-slate-50"
+            >
+              <Mail className="mr-2 h-4 w-4" /> Email Proposal
+            </Button>
             <Button 
               onClick={() => window.print()} 
               className="bg-slate-900 text-white hover:bg-slate-900/90"

@@ -546,8 +546,13 @@
             </div>
         </div>
 
-        <!-- Download Button -->
-        <div class="mt-6 flex justify-end no-print">
+        <!-- Action Buttons -->
+        <div class="mt-6 flex justify-end gap-3 no-print">
+            <button 
+                onclick="emailProposal()" 
+                class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-slate-900 bg-transparent shadow-sm hover:bg-slate-50 text-slate-900 h-10 px-4 py-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg> Email Proposal
+            </button>
             <button 
                 onclick="window.print()" 
                 class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-slate-900 text-white shadow hover:bg-slate-900/90 h-10 px-4 py-2">
@@ -1199,6 +1204,12 @@
         state.units[key][field] = parseFloat(val) || 0;
         document.getElementById(`total-${key}`).innerText = (state.units[key].qty * state.units[key].area).toFixed(0);
         updateMultiUnitStats();
+    };
+
+    window.emailProposal = () => {
+        const subject = encodeURIComponent(`Fee Proposal - ${state.projectName || 'New Project'}`);
+        const body = encodeURIComponent(`Please find attached the fee proposal for ${state.projectName || 'the project'}.\n\nRegards,`);
+        window.location.href = `mailto:?subject=${subject}&body=${body}`;
     };
 
     function updateMultiUnitStats() {
