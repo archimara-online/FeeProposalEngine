@@ -139,6 +139,9 @@
             border-radius: 0.5rem;
             max-width: 32rem;
             width: 100%;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
             overflow: hidden;
             animation: modalFadeIn 0.2s ease-out;
@@ -271,8 +274,6 @@
             <!-- Header -->
             <div class="bg-white border-b-4 border-primary">
                 <div class="w-full h-auto bg-slate-100 flex items-center justify-center overflow-hidden relative" style="min-height: 150px;">
-                    <!-- Use a placeholder if image not available, or base64 -->
-                    <!-- Since this is standalone, we ideally need base64 or external URL. For now, using a placeholder text or try to use the replit asset URL if online -->
                     <img src="https://replit.com/cdn-cgi/image/width=1920,quality=80/https://replit-docs-images.s3.amazonaws.com/attached_assets/Archimara%20A4%20Splash_1763669362793.png" alt="Arch Imara Header" class="w-full h-auto object-cover block">
                 </div>
                 <div class="flex justify-between items-end p-6 pt-4">
@@ -312,17 +313,23 @@
                     <div class="grid grid-cols-1 gap-6">
                         <div class="bg-white p-4 rounded-md border border-slate-200 shadow-sm">
                             <div class="grid grid-cols-2 gap-2 text-sm mb-2">
-                                <div class="text-slate-500">House Area</div>
+                                <div class="text-slate-500">AECOM Category</div>
+                                <div class="text-right font-medium text-slate-900" id="estDisplayCategory">Standard</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-sm mb-2">
+                                <div class="text-slate-500">Total Building Area</div>
                                 <div class="text-right font-mono"><span id="estDisplayArea">0</span> m²</div>
                             </div>
                             <div class="grid grid-cols-2 gap-2 text-sm mb-2">
                                 <div class="text-slate-500">Rate per m²</div>
                                 <div class="text-right font-mono" id="estDisplayRate">R 0.00</div>
                             </div>
-                            <div class="grid grid-cols-2 gap-2 text-sm mb-2">
-                                <div class="text-slate-500">AECOM Category</div>
-                                <div class="text-right font-medium text-slate-900" id="estDisplayCategory">Standard</div>
+
+                            <!-- Unit Breakdown Container -->
+                            <div id="estUnitBreakdown" class="hidden mt-4 mb-4 bg-slate-50 rounded border border-slate-100 overflow-hidden">
+                                <!-- Table injected here -->
                             </div>
+
                             <div class="my-2 h-[1px] w-full bg-slate-200"></div>
                             <div class="grid grid-cols-2 gap-2 text-sm font-bold">
                                 <div class="text-slate-900">Estimated Value</div>
@@ -445,7 +452,7 @@
 <!-- Estimator Modal -->
 <div id="estimatorModal" class="modal-backdrop">
     <div class="modal-content">
-        <div class="p-6 bg-slate-50 border-b flex justify-between items-center">
+        <div class="p-6 bg-slate-50 border-b flex justify-between items-center shrink-0">
             <div>
                 <h3 class="text-lg font-semibold">Construction Cost Estimator</h3>
                 <p class="text-sm text-muted-foreground">Based on AECOM 2024/25 Rates</p>
@@ -455,7 +462,14 @@
             </button>
         </div>
         
-        <div class="p-6 space-y-6">
+        <div class="p-6 space-y-6 flex-grow overflow-y-auto">
+            
+            <!-- Residential Toggle -->
+            <div id="housingTypeToggle" class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-lg hidden">
+                <button onclick="setHousingType('Private')" id="btnPrivate" class="flex items-center justify-center gap-2 py-2 text-sm font-medium rounded-md transition-all bg-white text-primary shadow-sm">Private House</button>
+                <button onclick="setHousingType('Multi')" id="btnMulti" class="flex items-center justify-center gap-2 py-2 text-sm font-medium rounded-md transition-all text-muted-foreground">Multi-unit</button>
+            </div>
+
             <!-- Read-only Type & Category Display -->
             <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm">
                <div class="flex justify-between mb-1">
@@ -469,12 +483,41 @@
             </div>
 
             <div class="space-y-4">
-                <div class="space-y-2">
+                
+                <!-- Area Input Container (Standard) -->
+                <div id="standardAreaInput" class="space-y-2">
                     <div class="flex justify-between">
                         <label class="text-sm font-medium leading-none">Total Building Area (m²)</label>
                         <span class="text-sm font-mono font-bold"><span id="modalAreaDisplay">200</span> m²</span>
                     </div>
                     <input type="number" id="modalAreaInput" value="200" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring font-mono">
+                </div>
+
+                <!-- Multi-Unit Calculator Container -->
+                <div id="multiUnitCalculator" class="space-y-4 bg-slate-50 p-4 rounded-lg border border-slate-200 hidden">
+                    <div class="grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground mb-1">
+                         <div class="col-span-4">Type</div>
+                         <div class="col-span-3">Qty</div>
+                         <div class="col-span-3">Area</div>
+                         <div class="col-span-2 text-right">Total</div>
+                    </div>
+                    <div id="unitRows">
+                        <!-- JS will populate rows -->
+                    </div>
+                    <div class="h-[1px] bg-slate-200 my-2"></div>
+                    
+                    <div class="space-y-2">
+                         <div class="flex justify-between">
+                            <label class="text-xs">Common Areas (<span id="lblCommonFactor">15</span>%)</label>
+                            <span class="text-xs font-mono"><span id="lblCommonArea">0</span> m²</span>
+                         </div>
+                         <input type="range" id="commonFactorSlider" min="10" max="20" value="15" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-primary">
+                    </div>
+
+                    <div class="flex justify-between items-center pt-2 border-t border-slate-200">
+                         <label class="font-bold text-sm">Total GBA</label>
+                         <span class="font-bold font-mono text-base"><span id="lblGBA">0</span> m²</span>
+                    </div>
                 </div>
 
                 <div class="space-y-4">
@@ -512,7 +555,7 @@
             </div>
         </div>
 
-        <div class="p-6 pt-0 flex justify-end gap-2">
+        <div class="p-6 pt-0 flex justify-end gap-2 shrink-0">
             <button id="cancelEstimator" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2">Cancel</button>
             <button id="applyEstimator" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2">Apply Estimate</button>
         </div>
@@ -541,16 +584,27 @@
     };
 
     const BUILDING_COST_DATA = {
-      Residential: {
-        label: "Residential",
-        minRate: 5000,
-        maxRate: 25000,
+      "Residential-Private": {
+        label: "Private Dwelling Houses",
+        minRate: 7000,
+        maxRate: 38000,
         categories: [
-          { name: "Basic/Economy Housing", minRate: 5000, maxRate: 9000, description: "Simple finishes, basic amenities" },
-          { name: "Standard Residential", minRate: 9000, maxRate: 14000, description: "Average finishes, standard fittings" },
-          { name: "Good Quality Residential", minRate: 14000, maxRate: 18000, description: "Above average finishes, quality fittings" },
-          { name: "High Quality Residential", minRate: 18000, maxRate: 22000, description: "Premium finishes, luxury features" },
-          { name: "Luxury/Premium Residential", minRate: 22000, maxRate: 25000, description: "Top-tier finishes, bespoke design" }
+          { name: "Economic Housing", minRate: 7000, maxRate: 9849, description: "Basic finishes" },
+          { name: "Standard Residential", minRate: 9850, maxRate: 11829, description: "Standard finishes" },
+          { name: "Middle Class Residential", minRate: 11830, maxRate: 16349, description: "Above average finishes" },
+          { name: "Luxury Residential", minRate: 16350, maxRate: 26449, description: "Premium finishes" },
+          { name: "Exclusive Residential", minRate: 26450, maxRate: 38000, description: "Top-tier luxury" }
+        ]
+      },
+      "Residential-Multi": {
+        label: "Multi-unit Residential",
+        minRate: 3200,
+        maxRate: 30000,
+        categories: [
+          { name: "RDP Housing", minRate: 3200, maxRate: 3999, description: "Subsidized housing" },
+          { name: "Affordable Housing", minRate: 4000, maxRate: 7399, description: "Basic multi-unit" },
+          { name: "Standard Apartments", minRate: 7400, maxRate: 14299, description: "Market related apartments" },
+          { name: "Prestige Apartments", minRate: 14300, maxRate: 30000, description: "Luxury apartments" }
         ]
       },
       Commercial: {
@@ -668,7 +722,17 @@
         globalDiscount: 0,
         // Estimator state
         estArea: 200,
-        estRate: 9000
+        estRate: 9000,
+        housingType: 'Private', // 'Private' or 'Multi'
+        units: {
+            bachelor: { qty: 0, area: 30 },
+            oneBed: { qty: 0, area: 45 },
+            twoBed: { qty: 0, area: 65 },
+            threeBed: { qty: 0, area: 85 },
+            other: { qty: 0, area: 0 }
+        },
+        commonAreaFactor: 15,
+        appliedUnitBreakdown: null // Stores units when applied
     };
 
     // --- Formatters ---
@@ -727,7 +791,7 @@
         // Fee Calc
         const feeData = calculateBaseFee(state.projectValue, state.complexity);
         
-        document.getElementById('calcBracketBase').innerText = formatCurrency(feeData.primaryFee); // Roughly Primary
+        document.getElementById('calcBracketBase').innerText = formatCurrency(feeData.primaryFee); 
         document.getElementById('calcPrimaryFee').innerText = formatCurrency(feeData.primaryFee);
         document.getElementById('calcSecondaryRate').innerText = (feeData.bracketRate * 100).toFixed(2) + '%';
         document.getElementById('calcSecondaryFee').innerText = formatCurrency(feeData.secondaryFee);
@@ -778,6 +842,56 @@
         
         const effectiveDisc = totalGross > 0 ? (totalDiscount / totalGross) * 100 : 0;
         document.getElementById('calcDiscountPercent').innerText = '-' + effectiveDisc.toFixed(2) + '%';
+
+        // Update Breakdown Preview if exists
+        const breakdownContainer = document.getElementById('estUnitBreakdown');
+        if (state.appliedUnitBreakdown) {
+            breakdownContainer.classList.remove('hidden');
+            let rows = '';
+            const units = state.appliedUnitBreakdown;
+            
+            // Map standard keys
+            ['bachelor', 'oneBed', 'twoBed', 'threeBed', 'other'].forEach(key => {
+                const item = units[key];
+                if (item.qty > 0 || item.area > 0) {
+                    rows += `
+                    <div class="grid grid-cols-12 gap-2 items-center border-b border-slate-100 h-8 px-4 text-xs">
+                        <div class="col-span-4 font-medium capitalize">${key.replace(/([A-Z])/g, ' $1').trim()}</div>
+                        <div class="col-span-3 text-right text-slate-500">${item.qty}</div>
+                        <div class="col-span-3 text-right text-slate-500">${item.area}</div>
+                        <div class="col-span-2 text-right font-mono">${(item.qty * item.area).toFixed(0)}</div>
+                    </div>`;
+                }
+            });
+
+            const commonArea = units.commonArea || 0;
+            const factor = units.commonAreaFactor || 0;
+            const gba = units.gba || 0;
+
+            rows += `
+            <div class="grid grid-cols-12 gap-2 items-center border-b border-slate-100 h-8 px-4 text-xs bg-slate-50">
+                <div class="col-span-10 font-medium text-slate-500">Common Areas (${factor}%)</div>
+                <div class="col-span-2 text-right font-mono text-slate-500">${commonArea.toFixed(1)}</div>
+            </div>
+            <div class="grid grid-cols-12 gap-2 items-center h-8 px-4 text-xs bg-slate-100 font-bold">
+                <div class="col-span-10 text-slate-900">Total GBA</div>
+                <div class="col-span-2 text-right font-mono text-primary">${gba.toFixed(1)}</div>
+            </div>`;
+
+            breakdownContainer.innerHTML = `
+                <div class="grid grid-cols-12 gap-2 items-center border-b border-slate-200 h-8 px-4 text-xs font-bold bg-slate-100 text-slate-700">
+                    <div class="col-span-4">Unit Type</div>
+                    <div class="col-span-3 text-right">Qty</div>
+                    <div class="col-span-3 text-right">Area (m²)</div>
+                    <div class="col-span-2 text-right">Total</div>
+                </div>
+                ${rows}
+            `;
+
+        } else {
+            breakdownContainer.classList.add('hidden');
+            breakdownContainer.innerHTML = '';
+        }
     }
 
     // --- UI Helpers ---
@@ -816,7 +930,6 @@
             `;
             container.appendChild(div);
 
-            // Add event listener for checkbox
             div.querySelector(`#chk-${stage.id}`).addEventListener('change', (e) => {
                 toggleStage(stage.id, e.target.checked);
             });
@@ -826,7 +939,6 @@
     // --- Actions ---
     window.setComplexity = (level) => {
         state.complexity = level;
-        // Update UI buttons
         ['Low', 'Medium', 'High'].forEach(c => {
             const btn = document.getElementById(`btn${c}`);
             if (c === level) {
@@ -835,8 +947,6 @@
                 btn.className = "inline-flex items-center justify-center whitespace-nowrap rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-8 px-3";
             }
         });
-        
-        // Badge color
         const badge = document.getElementById('complexityBadge');
         badge.innerText = level;
         if (level === 'Low') badge.className = "text-xs px-2 py-1 rounded-full font-medium bg-green-100 text-green-700";
@@ -852,7 +962,7 @@
         } else {
             state.selectedStages = state.selectedStages.filter(s => s !== id);
         }
-        renderStages(); // Re-render to show/hide sliders
+        renderStages();
         updateCalculations();
     }
 
@@ -862,19 +972,54 @@
         updateCalculations();
     };
 
+    window.setHousingType = (type) => {
+        state.housingType = type;
+        
+        // Toggle UI classes
+        const btnPrivate = document.getElementById('btnPrivate');
+        const btnMulti = document.getElementById('btnMulti');
+        const standardInput = document.getElementById('standardAreaInput');
+        const multiInput = document.getElementById('multiUnitCalculator');
+
+        if (type === 'Private') {
+            btnPrivate.className = "flex items-center justify-center gap-2 py-2 text-sm font-medium rounded-md transition-all bg-white text-primary shadow-sm";
+            btnMulti.className = "flex items-center justify-center gap-2 py-2 text-sm font-medium rounded-md transition-all text-muted-foreground hover:text-slate-900";
+            standardInput.classList.remove('hidden');
+            multiInput.classList.add('hidden');
+        } else {
+            btnMulti.className = "flex items-center justify-center gap-2 py-2 text-sm font-medium rounded-md transition-all bg-white text-primary shadow-sm";
+            btnPrivate.className = "flex items-center justify-center gap-2 py-2 text-sm font-medium rounded-md transition-all text-muted-foreground hover:text-slate-900";
+            standardInput.classList.add('hidden');
+            multiInput.classList.remove('hidden');
+            updateMultiUnitStats(); // Recalc area
+        }
+
+        // Update Rate Range based on new type
+        const effType = `Residential-${type}`;
+        const data = BUILDING_COST_DATA[effType];
+        
+        // Reset rate to average of new range
+        state.estRate = Math.round((data.minRate + data.maxRate) / 2);
+        updateEstimatorUI();
+    };
+
     // --- Estimator Logic ---
     function openEstimator() {
         const modal = document.getElementById('estimatorModal');
         modal.style.display = 'flex';
         
-        // Initialize estimator state from current building type
-        const type = state.buildingType;
-        const data = BUILDING_COST_DATA[type];
+        // Show/Hide Toggle
+        if (state.buildingType === 'Residential') {
+            document.getElementById('housingTypeToggle').classList.remove('hidden');
+            // Trigger type set to ensure UI matches state
+            setHousingType(state.housingType);
+        } else {
+            document.getElementById('housingTypeToggle').classList.add('hidden');
+            // Ensure standard input is shown for non-residential
+            document.getElementById('standardAreaInput').classList.remove('hidden');
+            document.getElementById('multiUnitCalculator').classList.add('hidden');
+        }
         
-        // Reset internal estimator state
-        state.estArea = 200; // Default
-        state.estRate = Math.round((data.minRate + data.maxRate) / 2); // Midpoint
-
         updateEstimatorUI();
     }
 
@@ -882,15 +1027,22 @@
         document.getElementById('estimatorModal').style.display = 'none';
     }
 
+    function getEffectiveType() {
+        if (state.buildingType === 'Residential') {
+            return `Residential-${state.housingType}`;
+        }
+        return state.buildingType;
+    }
+
     function updateEstimatorUI() {
-        const type = state.buildingType;
-        const data = BUILDING_COST_DATA[type];
+        const effType = getEffectiveType();
+        const data = BUILDING_COST_DATA[effType];
         const area = state.estArea;
         const rate = state.estRate;
         const total = area * rate;
 
         // Update labels
-        document.getElementById('modalBuildingType').innerText = type;
+        document.getElementById('modalBuildingType').innerText = data.label;
         document.getElementById('modalAreaDisplay').innerText = area;
         document.getElementById('modalAreaInput').value = area;
         document.getElementById('modalRateDisplay').innerText = formatCurrency(rate);
@@ -914,9 +1066,57 @@
         document.getElementById('indicatorDesc').innerText = category.description;
     }
 
+    // Multi-Unit Logic
+    function renderMultiUnitRows() {
+        const container = document.getElementById('unitRows');
+        container.innerHTML = '';
+        
+        ['bachelor', 'oneBed', 'twoBed', 'threeBed', 'other'].forEach(key => {
+            const div = document.createElement('div');
+            div.className = "grid grid-cols-12 gap-2 items-center mb-2";
+            
+            const unit = state.units[key];
+            
+            div.innerHTML = `
+                <div class="col-span-4 text-sm capitalize">${key.replace(/([A-Z])/g, ' $1').trim()}</div>
+                <div class="col-span-3">
+                   <input type="number" min="0" class="w-full h-8 text-xs border rounded px-2" value="${unit.qty}" oninput="updateUnit('${key}', 'qty', this.value)" placeholder="Qty">
+                </div>
+                <div class="col-span-3">
+                   <input type="number" min="0" class="w-full h-8 text-xs border rounded px-2" value="${unit.area}" oninput="updateUnit('${key}', 'area', this.value)" placeholder="m²">
+                </div>
+                <div class="col-span-2 text-right text-xs font-mono pt-2" id="total-${key}">
+                   ${(unit.qty * unit.area).toFixed(0)}
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    window.updateUnit = (key, field, val) => {
+        state.units[key][field] = parseFloat(val) || 0;
+        document.getElementById(`total-${key}`).innerText = (state.units[key].qty * state.units[key].area).toFixed(0);
+        updateMultiUnitStats();
+    };
+
+    function updateMultiUnitStats() {
+        let totalAptArea = 0;
+        Object.values(state.units).forEach(u => {
+            totalAptArea += (u.qty * u.area);
+        });
+        
+        const commonArea = totalAptArea * (state.commonAreaFactor / 100);
+        const gba = totalAptArea + commonArea;
+
+        document.getElementById('lblCommonArea').innerText = commonArea.toFixed(1);
+        document.getElementById('lblGBA').innerText = gba.toFixed(1);
+        
+        // Update main area state
+        state.estArea = Math.round(gba);
+        updateEstimatorUI();
+    }
+
     // --- Event Listeners ---
-    
-    // Inputs
     document.getElementById('clientName').addEventListener('input', (e) => {
         state.clientName = e.target.value;
         updateCalculations();
@@ -931,24 +1131,20 @@
     });
     document.getElementById('buildingType').addEventListener('change', (e) => {
         state.buildingType = e.target.value;
+        // Default to Private if switching back to Residential
+        if (state.buildingType === 'Residential') state.housingType = 'Private';
         setComplexity(BUILDING_TYPES[state.buildingType]);
     });
 
-    // Global Discount
     document.getElementById('globalDiscountSlider').addEventListener('input', (e) => {
         const val = parseFloat(e.target.value);
         state.globalDiscount = val;
         document.getElementById('globalDiscountValue').innerText = val + '%';
-        
-        // Update all stages
-        WORK_STAGES.forEach(stage => {
-            state.stageDiscounts[stage.id] = val;
-        });
+        WORK_STAGES.forEach(stage => state.stageDiscounts[stage.id] = val);
         renderStages();
         updateCalculations();
     });
 
-    // Estimator Events
     document.getElementById('openEstimator').addEventListener('click', openEstimator);
     document.getElementById('closeEstimator').addEventListener('click', closeEstimator);
     document.getElementById('cancelEstimator').addEventListener('click', closeEstimator);
@@ -963,36 +1159,57 @@
         updateEstimatorUI();
     });
 
+    document.getElementById('commonFactorSlider').addEventListener('input', (e) => {
+        state.commonAreaFactor = parseFloat(e.target.value);
+        document.getElementById('lblCommonFactor').innerText = state.commonAreaFactor;
+        updateMultiUnitStats();
+    });
+
     document.getElementById('applyEstimator').addEventListener('click', () => {
-        const type = state.buildingType;
-        const data = BUILDING_COST_DATA[type];
+        const effType = getEffectiveType();
+        const data = BUILDING_COST_DATA[effType];
         const rate = state.estRate;
         const category = data.categories.find(cat => rate >= cat.minRate && rate <= cat.maxRate) || data.categories[data.categories.length - 1];
         
         const total = state.estArea * state.estRate;
         
-        // Update Main State
         state.projectValue = total;
         document.getElementById('projectValue').value = total.toFixed(2);
         
-        // Show Estimate Section in Preview
         document.getElementById('estimateSection').classList.remove('hidden');
         document.getElementById('estDisplayArea').innerText = state.estArea;
         document.getElementById('estDisplayRate').innerText = formatCurrency(state.estRate);
-        document.getElementById('estDisplayCategory').innerText = `${type} - ${category.name}`;
+        document.getElementById('estDisplayCategory').innerText = `${data.label} - ${category.name}`;
         document.getElementById('estDisplayTotal').innerText = formatCurrency(total);
         
+        // Save breakdown if multi-unit
+        if (state.buildingType === 'Residential' && state.housingType === 'Multi') {
+            let totalAptArea = 0;
+            Object.values(state.units).forEach(u => totalAptArea += (u.qty * u.area));
+            const commonArea = totalAptArea * (state.commonAreaFactor / 100);
+            const gba = totalAptArea + commonArea;
+
+            state.appliedUnitBreakdown = {
+                ...state.units,
+                commonAreaFactor: state.commonAreaFactor,
+                commonArea,
+                gba
+            };
+        } else {
+            state.appliedUnitBreakdown = null;
+        }
+
         closeEstimator();
         updateCalculations();
     });
 
-    // Download PDF
     document.getElementById('btnDownload').addEventListener('click', () => {
         window.print();
     });
 
     // --- Init ---
     renderStages();
+    renderMultiUnitRows(); // Init inputs
     updateCalculations();
 
 </script>

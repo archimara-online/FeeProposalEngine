@@ -49,7 +49,7 @@ import {
   Percent 
 } from "lucide-react";
 import logoImage from "@assets/Archimara A4 Splash_1763669362793.png";
-import { ConstructionCostEstimator, type CostBuildingType } from "@/components/ConstructionCostEstimator";
+import { ConstructionCostEstimator, type CostBuildingType, type UnitBreakdown } from "@/components/ConstructionCostEstimator";
 
 export default function ProposalGenerator() {
   // --- State ---
@@ -70,14 +70,20 @@ export default function ProposalGenerator() {
   // --- Estimator State ---
   const [estOpen, setEstOpen] = useState(false);
   
-  const [appliedEstimation, setAppliedEstimation] = useState<{area: number, rate: number, category: string} | null>(null);
+  const [appliedEstimation, setAppliedEstimation] = useState<{
+      area: number, 
+      rate: number, 
+      category: string,
+      unitBreakdown?: UnitBreakdown
+  } | null>(null);
 
-  const applyEstimation = (data: { area: number; rate: number; total: number; category: string; buildingType: string }) => {
+  const applyEstimation = (data: { area: number; rate: number; total: number; category: string; buildingType: string; unitBreakdown?: UnitBreakdown }) => {
     setProjectValue(data.total.toFixed(2));
     setAppliedEstimation({
       area: data.area,
       rate: data.rate,
-      category: `${data.buildingType} - ${data.category}`
+      category: `${data.buildingType} - ${data.category}`,
+      unitBreakdown: data.unitBreakdown
     });
     setEstOpen(false);
   };
@@ -94,8 +100,6 @@ export default function ProposalGenerator() {
     // Get the raw breakdown
     const feeData = calculateBaseFee(value, complexity);
     
-    // NO - In the new table structure, complexity is already baked into the tables.
-    // So we DO NOT apply a separate complexity factor multiplier.
     const adjustedFee = feeData.totalBaseFee;
     
     // Calculate stages and their individual discounts
@@ -130,7 +134,7 @@ export default function ProposalGenerator() {
       stageBreakdown,
       totalFee,
       effectiveDiscountPercent,
-      complexityFactor: 1.0 // Complexity is intrinsic to the table selection now
+      complexityFactor: 1.0 
     };
   }, [projectValue, complexity, stageDiscounts, selectedStages]);
 
@@ -428,18 +432,63 @@ export default function ProposalGenerator() {
                   </h3>
                   <div className="grid grid-cols-1 gap-6">
                     <div className="bg-white p-4 rounded-md border border-slate-200 shadow-sm">
+                       
                        <div className="grid grid-cols-2 gap-2 text-sm mb-2">
-                          <div className="text-slate-500">House Area</div>
+                          <div className="text-slate-500">AECOM Category</div>
+                          <div className="text-right font-medium text-slate-900">{appliedEstimation.category}</div>
+                       </div>
+                       <div className="grid grid-cols-2 gap-2 text-sm mb-2">
+                          <div className="text-slate-500">Total Building Area</div>
                           <div className="text-right font-mono">{appliedEstimation.area} m²</div>
                        </div>
                        <div className="grid grid-cols-2 gap-2 text-sm mb-2">
                           <div className="text-slate-500">Rate per m²</div>
                           <div className="text-right font-mono">{formatCurrency(appliedEstimation.rate)}</div>
                        </div>
-                       <div className="grid grid-cols-2 gap-2 text-sm mb-2">
-                          <div className="text-slate-500">AECOM Category</div>
-                          <div className="text-right font-medium text-slate-900">{appliedEstimation.category}</div>
-                       </div>
+                       
+                       {/* Multi-Unit Breakdown Table */}
+                       {appliedEstimation.unitBreakdown && (
+                         <div className="mt-4 mb-4 bg-slate-50 rounded border border-slate-100 overflow-hidden">
+                           <Table>
+                             <TableHeader className="bg-slate-100">
+                               <TableRow className="border-b border-slate-200 h-8">
+                                 <TableHead className="h-8 text-xs font-bold text-slate-700">Unit Type</TableHead>
+                                 <TableHead className="h-8 text-xs font-bold text-slate-700 text-right w-16">Qty</TableHead>
+                                 <TableHead className="h-8 text-xs font-bold text-slate-700 text-right w-20">Area (m²)</TableHead>
+                                 <TableHead className="h-8 text-xs font-bold text-slate-700 text-right w-24">Total (m²)</TableHead>
+                               </TableRow>
+                             </TableHeader>
+                             <TableBody>
+                               {Object.entries(appliedEstimation.unitBreakdown).map(([key, val]) => {
+                                 if (key === 'commonAreaFactor' || key === 'totalApartmentArea' || key === 'commonArea' || key === 'gba') return null;
+                                 // @ts-ignore
+                                 if (!val.qty && !val.area) return null;
+                                 
+                                 return (
+                                   <TableRow key={key} className="border-b border-slate-100 h-8">
+                                     <TableCell className="py-1 text-xs capitalize font-medium">{key.replace(/([A-Z])/g, ' $1').trim()}</TableCell>
+                                     {/* @ts-ignore */}
+                                     <TableCell className="py-1 text-xs text-right text-slate-500">{val.qty}</TableCell>
+                                     {/* @ts-ignore */}
+                                     <TableCell className="py-1 text-xs text-right text-slate-500">{val.area}</TableCell>
+                                     {/* @ts-ignore */}
+                                     <TableCell className="py-1 text-xs text-right font-mono">{((val.qty || 0) * (val.area || 0)).toFixed(0)}</TableCell>
+                                   </TableRow>
+                                 );
+                               })}
+                               <TableRow className="border-b border-slate-100 h-8 bg-slate-50/50">
+                                 <TableCell className="py-1 text-xs font-medium text-slate-500" colSpan={3}>Common Areas ({appliedEstimation.unitBreakdown.commonAreaFactor}%)</TableCell>
+                                 <TableCell className="py-1 text-xs text-right font-mono text-slate-500">{appliedEstimation.unitBreakdown.commonArea.toFixed(1)}</TableCell>
+                               </TableRow>
+                               <TableRow className="h-8 bg-slate-100 font-bold">
+                                 <TableCell className="py-1 text-xs text-slate-900" colSpan={3}>Total GBA</TableCell>
+                                 <TableCell className="py-1 text-xs text-right font-mono text-primary">{appliedEstimation.unitBreakdown.gba.toFixed(1)}</TableCell>
+                               </TableRow>
+                             </TableBody>
+                           </Table>
+                         </div>
+                       )}
+
                        <Separator className="my-2"/>
                        <div className="grid grid-cols-2 gap-2 text-sm font-bold">
                           <div className="text-slate-900">Estimated Value</div>
@@ -517,109 +566,71 @@ export default function ProposalGenerator() {
                 </div>
               </div>
 
+              {/* Stage Breakdown Table */}
               <div className="mb-8">
                 <h3 className="font-bold text-slate-900 text-lg mb-4 border-b border-slate-200 pb-2 flex items-center gap-2">
                   <div className="w-2 h-2 bg-primary rounded-full"></div>
                   Stage Breakdown
                 </h3>
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent border-slate-200">
-                      <TableHead className="text-slate-900 font-bold w-[40%]">Stage</TableHead>
-                      <TableHead className="text-right text-slate-900 font-bold print:hidden">Perc.</TableHead>
-                      <TableHead className="text-right text-slate-900 font-bold print:hidden">Gross</TableHead>
-                      <TableHead className="text-right text-slate-900 font-bold print:hidden">Disc.</TableHead>
-                      <TableHead className="text-right text-slate-900 font-bold">Net Amount</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {calculations.stageBreakdown.map((stage) => (
-                      <TableRow key={stage.id} className={`border-slate-100 ${!stage.isSelected ? "opacity-40 grayscale" : ""}`}>
-                        <TableCell className="font-medium">
-                          {stage.name}
-                          {!stage.isSelected && <span className="ml-2 text-xs text-red-500 font-normal">(Excluded)</span>}
-                        </TableCell>
-                        <TableCell className="text-right text-slate-500 font-mono print:hidden">{stage.percentage}%</TableCell>
-                        <TableCell className="text-right text-slate-500 font-mono text-xs print:hidden">
-                          {stage.isSelected ? formatCurrency(stage.baseValue) : "-"}
-                        </TableCell>
-                        <TableCell className="text-right text-red-500 font-mono text-xs print:hidden">
-                           {stage.isSelected && stage.discountPercent > 0 ? `-${stage.discountPercent}%` : "-"}
-                        </TableCell>
-                        <TableCell className="text-right font-mono font-medium">
-                          {stage.isSelected ? formatCurrency(stage.value) : "-"}
-                        </TableCell>
+                <div className="w-full overflow-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="border-b border-slate-200 hover:bg-muted/50">
+                        <TableHead className="w-[40%] font-bold text-slate-900">Stage</TableHead>
+                        <TableHead className="text-right font-bold text-slate-900 no-print">Perc.</TableHead>
+                        <TableHead className="text-right font-bold text-slate-900 no-print">Gross</TableHead>
+                        <TableHead className="text-right font-bold text-slate-900 no-print">Disc.</TableHead>
+                        <TableHead className="text-right font-bold text-slate-900">Net Fee</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                  <TableFooter className="bg-primary/5 border-t-2 border-primary">
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={4} className="font-bold text-base text-primary print:hidden">Total Professional Fee</TableCell>
-                      {/* Adjust colSpan for print view since columns 2, 3 & 4 are hidden */}
-                      <TableCell colSpan={1} className="hidden print:table-cell font-bold text-base text-primary">Total Professional Fee</TableCell>
-                      <TableCell className="text-right font-bold text-base text-primary font-mono">
-                        {formatCurrency(calculations.totalFee)}
-                      </TableCell>
-                    </TableRow>
-                  </TableFooter>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {calculations.stageBreakdown.map((stage) => (
+                        <TableRow 
+                          key={stage.id} 
+                          className={`border-b border-slate-100 last:border-0 ${!stage.isSelected ? 'opacity-50' : ''}`}
+                        >
+                          <TableCell className="font-medium text-slate-900 py-4">
+                            {stage.name}
+                            <div className="text-[10px] text-slate-500 font-normal">{stage.description}</div>
+                          </TableCell>
+                          <TableCell className="text-right text-slate-600 no-print">{stage.percentage}%</TableCell>
+                          <TableCell className="text-right text-slate-600 no-print">{formatCurrency(stage.baseValue)}</TableCell>
+                          <TableCell className="text-right text-red-500 text-xs no-print">
+                            {stage.discountPercent > 0 ? `-${stage.discountPercent}%` : '-'}
+                          </TableCell>
+                          <TableCell className="text-right font-bold text-slate-900">{formatCurrency(stage.value)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                    <TableFooter className="bg-primary/5 border-t-2 border-primary">
+                      <TableRow>
+                        <TableCell colSpan={4} className="text-right font-bold text-primary">Total Net Fee (Excl. VAT)</TableCell>
+                        <TableCell className="text-right font-bold font-mono text-lg text-primary">{formatCurrency(calculations.finalFee)}</TableCell>
+                      </TableRow>
+                    </TableFooter>
+                  </Table>
+                </div>
               </div>
-
-              <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm text-slate-600">
-                <p className="font-bold mb-1 text-slate-900">Note on Tariffs</p>
-                <p>This fee proposal is calculated in accordance with the SACAP 2024/2025 Board Notice. 
-                   Base Fee = Primary Fee + Secondary Fee.
-                   Fees are determined using the <strong>{complexity} Complexity</strong> tariff table for <strong>{buildingType}</strong> buildings.
-                </p>
+              
+              {/* Print Footer */}
+              <div className="mt-12 pt-8 border-t border-slate-200 flex justify-between items-center text-xs text-slate-400">
+                <p>Generated by Arch Imara Fee Architect</p>
+                <p>SACAP 2024/2025 Tariff</p>
               </div>
-            </div>
-
-            {/* Footer */}
-            <div className="bg-white border-t border-slate-100 text-slate-400 p-6 text-xs flex justify-between items-center mt-auto">
-              <p>Arch Imara Consulting CC</p>
-              <p>Where Vision Finds Structure</p>
             </div>
           </div>
-          
-          <div className="mt-6 flex justify-end gap-4">
-            <Button variant="outline" className="gap-2 hover:bg-primary/5 hover:text-primary hover:border-primary/30" onClick={() => {
-               setClientName(""); setProjectName(""); setProjectValue("2500000");
-               setStageDiscounts({});
-               setGlobalDiscount(0);
-               setAppliedEstimation(null);
-            }}>
-              <RotateCcw size={16} /> Reset
-            </Button>
-            <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/25" onClick={() => window.print()}>
-              <Download size={16} /> Download PDF / Print
+
+          {/* Download Button */}
+          <div className="mt-6 flex justify-end no-print">
+            <Button 
+              onClick={() => window.print()} 
+              className="bg-slate-900 text-white hover:bg-slate-900/90"
+            >
+              <Download className="mr-2 h-4 w-4" /> Download PDF Proposal
             </Button>
           </div>
         </div>
-
       </div>
-      
-      {/* Print Styles */}
-      <style>{`
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          .print-preview, .print-preview * {
-            visibility: visible;
-          }
-          .print-preview {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            margin: 0;
-            box-shadow: none;
-            border-radius: 0;
-            min-height: 100vh;
-          }
-          /* Hide scrollbars and inputs in print */
-        }
-      `}</style>
     </div>
   );
 }
