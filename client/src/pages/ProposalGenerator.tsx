@@ -50,9 +50,10 @@ import {
   Mail
 } from "lucide-react";
 import logoImage from "@assets/Archimara A4 Splash_1763669362793.png";
-import { ConstructionCostEstimator, type CostBuildingType, type UnitBreakdown } from "@/components/ConstructionCostEstimator";
+import { useToast } from "@/hooks/use-toast";
 
 export default function ProposalGenerator() {
+  const { toast } = useToast();
   // --- State ---
   const [clientName, setClientName] = useState("");
   const [projectName, setProjectName] = useState("");
@@ -705,6 +706,12 @@ export default function ProposalGenerator() {
             <Button 
               variant="outline"
               onClick={() => {
+                toast({
+                  title: "Opening email draft...",
+                  description: "Please attach the downloaded PDF manually to your email.",
+                  duration: 5000,
+                });
+                
                 const subject = encodeURIComponent(`Fee Proposal - ${projectName || 'New Project'}`);
                 const body = encodeURIComponent(`Please find attached the fee proposal for ${projectName || 'the project'}.\n\nRegards,`);
                 window.location.href = `mailto:?subject=${subject}&body=${body}`;

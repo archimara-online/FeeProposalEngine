@@ -1207,6 +1207,7 @@
     };
 
     window.emailProposal = () => {
+        alert("Note: Since this is a web page, it cannot attach files automatically.\n\nPlease attach the downloaded PDF manually to the email draft.");
         const subject = encodeURIComponent(`Fee Proposal - ${state.projectName || 'New Project'}`);
         const body = encodeURIComponent(`Please find attached the fee proposal for ${state.projectName || 'the project'}.\n\nRegards,`);
         window.location.href = `mailto:?subject=${subject}&body=${body}`;
