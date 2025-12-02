@@ -209,6 +209,10 @@
                     <label class="text-sm font-medium leading-none">Project Name</label>
                     <input type="text" id="projectName" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. Sandton Extension">
                 </div>
+                <div class="space-y-2">
+                    <label class="text-sm font-medium leading-none">Project Location</label>
+                    <input type="text" id="projectAddress" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. 123 Rivonia Road, Sandton">
+                </div>
             </div>
         </div>
 
@@ -817,6 +821,7 @@
     let state = {
         clientName: '',
         projectName: '',
+        projectAddress: '',
         projectValue: 2500000,
         buildingType: 'Residential',
         complexity: 'Medium',
@@ -1238,6 +1243,10 @@
     document.getElementById('projectName').addEventListener('input', (e) => {
         state.projectName = e.target.value;
         updateCalculations();
+    });
+    document.getElementById('projectAddress').addEventListener('input', (e) => {
+        state.projectAddress = e.target.value;
+        document.getElementById('displayProjectAddress').innerText = e.target.value;
     });
     document.getElementById('projectValue').addEventListener('input', (e) => {
         state.projectValue = parseFloat(e.target.value) || 0;

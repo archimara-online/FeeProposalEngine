@@ -226,6 +226,16 @@ export default function ProposalGenerator() {
                   className="bg-background focus:ring-primary/20 focus:border-primary"
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="location">Project Location</Label>
+                <Input 
+                  id="location" 
+                  placeholder="e.g. 123 Rivonia Road, Sandton" 
+                  value={projectAddress}
+                  onChange={(e) => setProjectAddress(e.target.value)}
+                  className="bg-background focus:ring-primary/20 focus:border-primary"
+                />
+              </div>
             </CardContent>
           </Card>
 
